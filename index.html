@@ -1,0 +1,3059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>SSC Exam Paper Manager – Maharashtra Board</title>
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+/* ═══════════════ RESET & BASE ═══════════════ */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0f2540;--navy2:#1a3a5c;--blue:#2563eb;--blue2:#1d4ed8;
+  --blue-lt:#eff6ff;--blue-md:#93c5fd;
+  --green:#15803d;--green-lt:#f0fdf4;--green-dk:#166534;
+  --amber:#d97706;--amber-lt:#fffbeb;
+  --red:#dc2626;--red-lt:#fef2f2;--red-dk:#991b1b;
+  --purple:#7c3aed;--purple-lt:#f5f3ff;
+  --orange:#ea580c;--orange-lt:#fff7ed;
+  --gray50:#f9fafb;--gray100:#f3f4f6;--gray200:#e5e7eb;
+  --gray300:#d1d5db;--gray400:#9ca3af;--gray500:#6b7280;
+  --gray600:#4b5563;--gray700:#374151;--gray800:#1f2937;--gray900:#111827;
+  --r:8px;--rlg:12px;--rxl:16px;
+  --sh:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+  --shmd:0 4px 6px rgba(0,0,0,.07);
+  --shlg:0 10px 15px rgba(0,0,0,.1),0 4px 6px rgba(0,0,0,.05);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;background:var(--gray100);color:var(--gray800);min-height:100vh}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit}
+
+/* ═══════════════ LOGIN ═══════════════ */
+#login-screen{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:0}
+.login-box{background:#fff;border-radius:var(--rxl);padding:40px;width:360px;box-shadow:var(--shlg);text-align:center}
+.login-logo{width:56px;height:56px;background:var(--blue);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px}
+.login-title{font-size:20px;font-weight:700;color:var(--gray900);margin-bottom:4px}
+.login-sub{font-size:13px;color:var(--gray500);margin-bottom:28px}
+.login-box input{width:100%;padding:11px 14px;border:1.5px solid var(--gray200);border-radius:var(--r);font-size:14px;margin-bottom:12px;transition:border .15s;color:var(--gray800)}
+.login-box input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.login-btn{width:100%;padding:12px;background:var(--navy);color:#fff;border:none;border-radius:var(--r);font-size:15px;font-weight:600;cursor:pointer;transition:background .15s;margin-top:4px}
+.login-btn:hover{background:var(--blue2)}
+.login-err{color:var(--red);font-size:12px;margin-top:8px;display:none}
+.login-copy{color:rgba(255,255,255,.4);font-size:11px;margin-top:24px}
+
+/* ═══════════════ APP SHELL ═══════════════ */
+#app{display:none;height:100vh;overflow:hidden;flex-direction:row}
+#app.visible{display:flex}
+
+/* SIDEBAR */
+.sidebar{width:240px;min-width:240px;background:var(--navy);display:flex;flex-direction:column;overflow:hidden;transition:width .2s}
+.sidebar.mini{width:56px}
+.sb-header{padding:14px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.08);min-height:60px}
+.sb-logo-icon{width:32px;height:32px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.sb-logo-txt{overflow:hidden}
+.sb-logo-txt h1{color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+.sb-logo-txt p{color:rgba(255,255,255,.45);font-size:10px;white-space:nowrap}
+.sb-nav{flex:1;overflow-y:auto;padding:8px 6px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+.sb-section{color:rgba(255,255,255,.3);font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:10px 8px 3px;white-space:nowrap;overflow:hidden}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--r);cursor:pointer;color:rgba(255,255,255,.6);font-size:12.5px;transition:all .15s;white-space:nowrap;overflow:hidden;margin-bottom:1px;background:none;border:none;width:100%;text-align:left}
+.nav-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-btn.active{background:var(--blue);color:#fff}
+.nav-btn .ni{font-size:16px;width:18px;text-align:center;flex-shrink:0}
+.nav-btn .nb{flex:1;overflow:hidden;text-overflow:ellipsis}
+.nav-btn .nbadge{background:rgba(255,255,255,.2);color:#fff;font-size:10px;padding:1px 6px;border-radius:10px;flex-shrink:0}
+.sidebar.mini .nb,.sidebar.mini .nbadge,.sidebar.mini .sb-logo-txt,.sidebar.mini .sb-section{display:none}
+.sidebar.mini .nav-btn{justify-content:center;padding:9px 0}
+.sb-footer{padding:10px 8px;border-top:1px solid rgba(255,255,255,.08)}
+.sb-user{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:var(--r);color:rgba(255,255,255,.6);font-size:12px;cursor:pointer;transition:all .15s}
+.sb-user:hover{background:rgba(255,255,255,.08);color:#fff}
+.sb-user .avatar{width:28px;height:28px;background:var(--blue);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;flex-shrink:0}
+.sidebar.mini .sb-user span,.sidebar.mini .sb-user .sb-user-name{display:none}
+.sidebar.mini .sb-user{justify-content:center}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{background:#fff;border-bottom:1px solid var(--gray200);padding:0 20px;height:56px;display:flex;align-items:center;gap:12px;flex-shrink:0;box-shadow:var(--sh)}
+.topbar-toggle{width:32px;height:32px;background:none;border:1px solid var(--gray200);border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;color:var(--gray600);transition:all .15s}
+.topbar-toggle:hover{background:var(--gray100)}
+.topbar-title{font-size:15px;font-weight:600;color:var(--gray900);flex:1}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.content{flex:1;overflow-y:auto;padding:20px;background:var(--gray100)}
+
+/* ═══════════════ BUTTONS ═══════════════ */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--r);border:1px solid var(--gray200);background:#fff;color:var(--gray700);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap;line-height:1}
+.btn:hover{background:var(--gray50);border-color:var(--gray300)}
+.btn:active{transform:scale(.98)}
+.btn-navy{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn-navy:hover{background:var(--navy2)}
+.btn-blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-blue:hover{background:var(--blue2)}
+.btn-green{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-green:hover{background:var(--green-dk)}
+.btn-red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn-red:hover{background:var(--red-dk)}
+.btn-amber{background:var(--amber);color:#fff;border-color:var(--amber)}
+.btn-purple{background:var(--purple);color:#fff;border-color:var(--purple)}
+.btn-orange{background:var(--orange);color:#fff;border-color:var(--orange)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-xs{padding:3px 8px;font-size:11px}
+.btn-icon{width:32px;height:32px;padding:0;justify-content:center;font-size:16px}
+.btn-ghost{background:none;border:none;color:var(--gray500)}
+.btn-ghost:hover{background:var(--gray100);color:var(--gray700)}
+
+/* ═══════════════ CARDS ═══════════════ */
+.card{background:#fff;border:1px solid var(--gray200);border-radius:var(--rlg);padding:16px;box-shadow:var(--sh)}
+.card-title{font-size:11px;font-weight:600;color:var(--gray500);text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card-title span{display:flex;align-items:center;gap:6px}
+
+/* ═══════════════ FORMS ═══════════════ */
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.fg label{font-size:11px;font-weight:500;color:var(--gray600)}
+.fg input,.fg select,.fg textarea{padding:8px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px;color:var(--gray800);background:#fff;transition:border .15s;width:100%}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.fg textarea{resize:vertical;min-height:80px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+
+/* ═══════════════ BADGES ═══════════════ */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-blue{background:var(--blue-lt);color:var(--blue2)}
+.badge-green{background:var(--green-lt);color:var(--green-dk)}
+.badge-amber{background:var(--amber-lt);color:#92400e}
+.badge-red{background:var(--red-lt);color:var(--red-dk)}
+.badge-purple{background:var(--purple-lt);color:var(--purple)}
+.badge-orange{background:var(--orange-lt);color:var(--orange)}
+.badge-gray{background:var(--gray100);color:var(--gray600)}
+.badge-navy{background:#e0e7ff;color:var(--navy)}
+
+/* ═══════════════ STAT CARDS ═══════════════ */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:#fff;border:1px solid var(--gray200);border-radius:var(--rlg);padding:16px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px}
+.stat-card .stat-icon{width:36px;height:36px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:4px}
+.stat-card .stat-val{font-size:26px;font-weight:700;color:var(--gray900);line-height:1}
+.stat-card .stat-lbl{font-size:11px;color:var(--gray500)}
+.stat-card .stat-delta{font-size:11px;color:var(--green)}
+
+/* ═══════════════ TABLE ═══════════════ */
+.tbl-wrap{overflow-x:auto;border-radius:var(--rlg);border:1px solid var(--gray200);background:#fff;box-shadow:var(--sh)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--gray50);padding:10px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--gray500);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--gray200);white-space:nowrap}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--gray100);color:var(--gray700);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--gray50)}
+.td-actions{display:flex;gap:4px}
+
+/* ═══════════════ TABS ═══════════════ */
+.tabs{display:flex;border-bottom:2px solid var(--gray200);margin-bottom:16px;gap:0;overflow-x:auto}
+.tab{padding:10px 16px;font-size:13px;font-weight:500;color:var(--gray500);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;white-space:nowrap;background:none;border-left:none;border-right:none;border-top:none}
+.tab:hover{color:var(--gray700)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* ═══════════════ MODAL ═══════════════ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.hidden{display:none}
+.modal{background:#fff;border-radius:var(--rxl);width:100%;max-width:680px;max-height:90vh;display:flex;flex-direction:column;box-shadow:var(--shlg)}
+.modal-lg{max-width:900px}
+.modal-xl{max-width:1100px}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--gray200);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-header h2{font-size:15px;font-weight:600;color:var(--gray900)}
+.modal-body{padding:20px;overflow-y:auto;flex:1}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--gray200);display:flex;justify-content:flex-end;gap:10px;flex-shrink:0}
+
+/* ═══════════════ ALERTS ═══════════════ */
+.alert{padding:10px 14px;border-radius:var(--r);font-size:12px;display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
+.alert-info{background:var(--blue-lt);border:1px solid var(--blue-md);color:#1e40af}
+.alert-warn{background:#fffbeb;border:1px solid #fcd34d;color:#92400e}
+.alert-success{background:var(--green-lt);border:1px solid #86efac;color:var(--green-dk)}
+.alert-danger{background:var(--red-lt);border:1px solid #fca5a5;color:var(--red-dk)}
+
+/* ═══════════════ TOAST ═══════════════ */
+#toast-container{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--gray800);color:#fff;padding:11px 16px;border-radius:var(--r);font-size:13px;box-shadow:var(--shlg);display:flex;align-items:center;gap:8px;transform:translateX(120px);opacity:0;transition:all .3s;min-width:200px}
+.toast.show{transform:translateX(0);opacity:1}
+.toast.toast-success{background:var(--green-dk)}
+.toast.toast-error{background:var(--red-dk)}
+.toast.toast-warn{background:#92400e}
+
+/* ═══════════════ PROGRESS ═══════════════ */
+.prog-bar{height:6px;background:var(--gray100);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;background:var(--blue);transition:width .4s}
+
+/* ═══════════════ SEARCH BAR ═══════════════ */
+.search-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border:1px solid var(--gray200);border-radius:var(--r);box-shadow:var(--sh)}
+.search-bar input{border:none;outline:none;flex:1;font-size:13px;color:var(--gray700);background:transparent}
+
+/* ═══════════════ PAPER PREVIEW ═══════════════ */
+.paper-preview{background:#fff;border:1px solid var(--gray200);border-radius:var(--rlg);padding:24px 28px;font-family:'Times New Roman',serif;font-size:13px;line-height:1.9;white-space:pre-wrap;color:var(--gray900);box-shadow:var(--sh);position:relative}
+.paper-watermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;border-radius:var(--rlg)}
+.paper-watermark span{font-size:80px;font-weight:900;color:rgba(200,0,0,.06);transform:rotate(-30deg);user-select:none;white-space:nowrap}
+
+/* ═══════════════ LOADING ═══════════════ */
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;gap:14px}
+.spinner{width:32px;height:32px;border:3px solid var(--gray200);border-top-color:var(--navy);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-msg{font-size:13px;color:var(--gray500);animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* ═══════════════ MARKS SLIDER ═══════════════ */
+.marks-hero{text-align:center;padding:16px 0 8px}
+.marks-hero .big-num{font-size:52px;font-weight:700;color:var(--navy);line-height:1}
+.marks-hero .lbl{font-size:12px;color:var(--gray400);margin-top:2px}
+input[type=range]{width:100%;height:6px;-webkit-appearance:none;appearance:none;background:var(--gray200);border-radius:3px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--navy);cursor:pointer;border:3px solid #fff;box-shadow:var(--sh)}
+.preset-pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.pill{padding:4px 12px;border-radius:20px;border:1px solid var(--gray200);background:#fff;font-size:12px;font-weight:500;cursor:pointer;color:var(--gray600);transition:all .15s}
+.pill:hover{border-color:var(--blue);color:var(--blue)}
+.pill.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* ═══════════════ SECTIONS TABLE ═══════════════ */
+.sec-table{width:100%;border-collapse:collapse;font-size:13px}
+.sec-table th{text-align:left;padding:8px 10px;font-size:10px;font-weight:600;color:var(--gray500);text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid var(--gray200);background:var(--gray50)}
+.sec-table td{padding:7px 10px;border-bottom:1px solid var(--gray100);vertical-align:middle}
+.sec-table input[type=number]{width:56px;padding:4px 6px;text-align:center;font-size:12px}
+
+/* ═══════════════ QUESTION CARD ═══════════════ */
+.q-card{background:#fff;border:1px solid var(--gray200);border-radius:var(--rlg);padding:14px;margin-bottom:8px;transition:all .15s;cursor:pointer}
+.q-card:hover{border-color:var(--blue-md);box-shadow:var(--shmd)}
+.q-card.selected{border-color:var(--blue);background:var(--blue-lt)}
+.q-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.q-text{font-size:13px;color:var(--gray800);line-height:1.6;margin-bottom:6px}
+
+/* ═══════════════ TIMETABLE ═══════════════ */
+.tt-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--gray100);font-size:13px}
+.tt-row:last-child{border-bottom:none}
+.tt-date{width:100px;font-weight:600;color:var(--navy);flex-shrink:0}
+.tt-time{width:80px;color:var(--gray500);flex-shrink:0}
+.tt-sub{flex:1;font-weight:500}
+.tt-marks{width:60px;text-align:center}
+.tt-dur{width:70px;color:var(--gray500);text-align:center}
+
+/* ═══════════════ SECURITY PANEL ═══════════════ */
+.sec-panel{background:var(--red-lt);border:1px solid #fca5a5;border-radius:var(--rlg);padding:14px}
+.audit-row{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--gray100);font-size:12px}
+.audit-row:last-child{border-bottom:none}
+.audit-dot{width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0;margin-top:4px}
+.audit-dot.warn{background:var(--amber)}
+.audit-dot.danger{background:var(--red)}
+
+/* ═══════════════ PRINT STYLES ═══════════════ */
+@media print{
+  body{background:#fff;font-size:11pt}
+  .no-print{display:none!important}
+  .paper-preview{border:none;box-shadow:none;padding:0;font-size:11pt;line-height:1.8}
+}
+
+/* ═══════════════ MOBILE ═══════════════ */
+@media(max-width:768px){
+  .sidebar{position:fixed;left:-240px;height:100%;z-index:500;transition:left .2s;width:240px!important}
+  .sidebar.open{left:0}
+  .grid2,.grid3,.grid4{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .content{padding:12px}
+  .modal{margin:10px;max-height:95vh}
+}
+
+/* ═══════════════ UTILITY ═══════════════ */
+.flex{display:flex;align-items:center}
+.flex-between{display:flex;align-items:center;justify-content:space-between}
+.gap6{gap:6px}
+.gap8{gap:8px}
+.gap10{gap:10px}
+.gap12{gap:12px}
+.mb12{margin-bottom:12px}
+.mb16{margin-bottom:16px}
+.mb20{margin-bottom:20px}
+.mt8{margin-top:8px}
+.mt12{margin-top:12px}
+.mt16{margin-top:16px}
+.text-sm{font-size:12px}
+.text-xs{font-size:11px}
+.text-muted{color:var(--gray500)}
+.text-right{text-align:right}
+.text-center{text-align:center}
+.fw6{font-weight:600}
+.fw7{font-weight:700}
+.hidden{display:none!important}
+.divider{height:1px;background:var(--gray200);margin:16px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;background:var(--gray100);border-radius:20px;font-size:11px;color:var(--gray600)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ TOAST CONTAINER ═══════════════ -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════ LOGIN SCREEN ═══════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">📝</div>
+    <div class="login-title">SSC Exam Paper Manager</div>
+    <div class="login-sub">Maharashtra State Board · Admin Access Only</div>
+    <input type="email" id="login-user" placeholder="Email address" autocomplete="email">
+    <input type="password" id="login-pass" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" id="login-btn-main" onclick="doLogin()">Sign In →</button>
+    <div class="login-err" id="login-err">⚠ Incorrect email or password</div>
+    <div style="margin-top:16px;font-size:11px;color:var(--gray400)">Use your Firebase account email & password</div>
+  </div>
+  <div class="login-copy">© 2025 SSC Exam Paper Manager · Maharashtra Board</div>
+</div>
+
+<!-- ═══════════════ MAIN APP ═══════════════ -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sb-header">
+      <div class="sb-logo-icon">📝</div>
+      <div class="sb-logo-txt">
+        <h1>Exam Manager</h1>
+        <p>Maharashtra SSC Board</p>
+      </div>
+    </div>
+    <div class="sb-nav">
+      <div class="sb-section">Main</div>
+      <button class="nav-btn active" id="nb-dashboard" onclick="nav('dashboard')"><span class="ni">🏠</span><span class="nb">Dashboard</span></button>
+      <button class="nav-btn" id="nb-qbank" onclick="nav('qbank')"><span class="ni">🗄</span><span class="nb">Question Bank</span><span class="nbadge" id="qb-count">0</span></button>
+      <button class="nav-btn" id="nb-generator" onclick="nav('generator')"><span class="ni">✨</span><span class="nb">Paper Generator</span></button>
+      <button class="nav-btn" id="nb-papers" onclick="nav('papers')"><span class="ni">📂</span><span class="nb">Paper Archive</span><span class="nbadge" id="arc-count">0</span></button>
+      <button class="nav-btn" id="nb-timetable" onclick="nav('timetable')"><span class="ni">📅</span><span class="nb">Exam Timetable</span></button>
+      <button class="nav-btn" id="nb-security" onclick="nav('security')"><span class="ni">🔒</span><span class="nb">Paper Security</span></button>
+      <div class="sb-section">Settings</div>
+      <button class="nav-btn" id="nb-setup" onclick="nav('setup')"><span class="ni">⚙️</span><span class="nb">School Setup</span></button>
+      <button class="nav-btn" id="nb-backup" onclick="nav('backup')"><span class="ni">💾</span><span class="nb">Backup & Restore</span></button>
+    </div>
+    <div class="sb-footer">
+      <div class="sb-user" onclick="doLogout()">
+        <div class="avatar">A</div>
+        <span class="nb" id="sb-username">Admin</span>
+        <span class="ni" style="margin-left:auto;font-size:12px;opacity:.5">→</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT AREA -->
+  <div class="main">
+    <div class="topbar">
+      <button class="topbar-toggle" onclick="toggleSidebar()">☰</button>
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <div class="topbar-actions" id="topbar-actions"></div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+
+</div>
+
+<!-- ═══════════════ MODALS ═══════════════ -->
+
+<!-- Add/Edit Question Modal -->
+<div class="modal-overlay hidden" id="modal-question">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 id="qmodal-title">Add Question</h2>
+      <button class="btn btn-ghost btn-icon" onclick="closeModal('modal-question')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="grid3">
+        <div class="fg"><label>Standard *</label>
+          <select id="qm-std" onchange="qmStdChange()">
+            <option value="">Select</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+            <option>5</option><option>6</option><option>7</option><option>8</option>
+            <option>9</option><option>10</option>
+          </select>
+        </div>
+        <div class="fg"><label>Subject *</label>
+          <select id="qm-sub" onchange="qmSubChange()"><option value="">Select Std First</option></select>
+        </div>
+        <div class="fg"><label>Chapter *</label>
+          <select id="qm-ch"><option value="">Select Sub First</option></select>
+        </div>
+      </div>
+      <div class="fg"><label>Topic / Sub-topic</label>
+        <input type="text" id="qm-topic" placeholder="e.g. Photosynthesis, Newton's First Law...">
+      </div>
+      <div class="grid3">
+        <div class="fg"><label>Question Type *</label>
+          <select id="qm-type">
+            <option value="MCQ">MCQ (Multiple Choice)</option>
+            <option value="FIB">Fill in the Blanks</option>
+            <option value="TF">True / False</option>
+            <option value="MATCH">Match the Columns</option>
+            <option value="ONE">One Word Answer</option>
+            <option value="SHORT2">Short Answer (2M)</option>
+            <option value="SHORT3">Short Answer (3M)</option>
+            <option value="SHORT4">Short Answer (4M)</option>
+            <option value="LONG">Long Answer (5–8M)</option>
+            <option value="NUM">Numerical Problem</option>
+            <option value="GRAM">Grammar Based</option>
+            <option value="LETTER">Letter / Essay Writing</option>
+            <option value="MAP">Map Work</option>
+            <option value="DIAGRAM">Diagram Based</option>
+            <option value="CASE">Case Study</option>
+          </select>
+        </div>
+        <div class="fg"><label>Marks *</label>
+          <select id="qm-marks">
+            <option value="1">1 Mark</option><option value="2">2 Marks</option>
+            <option value="3">3 Marks</option><option value="4">4 Marks</option>
+            <option value="5">5 Marks</option><option value="6">6 Marks</option>
+            <option value="8">8 Marks</option><option value="10">10 Marks</option>
+          </select>
+        </div>
+        <div class="fg"><label>Difficulty *</label>
+          <select id="qm-diff">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="fg"><label>Medium</label>
+          <select id="qm-medium">
+            <option value="English">English</option>
+            <option value="Marathi">Marathi</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Both">Bilingual</option>
+          </select>
+        </div>
+        <div class="fg"><label>Board Year Reference (optional)</label>
+          <input type="text" id="qm-year" placeholder="e.g. March 2023, Oct 2022">
+        </div>
+      </div>
+      <div class="fg"><label>Question Text *</label>
+        <textarea id="qm-qtext" rows="4" placeholder="Enter the full question here..."></textarea>
+      </div>
+      <div class="fg" id="qm-options-wrap"><label>MCQ Options (one per line: A) ... B) ... C) ... D) ...)</label>
+        <textarea id="qm-options" rows="4" placeholder="A) Option one&#10;B) Option two&#10;C) Option three&#10;D) Option four"></textarea>
+      </div>
+      <div class="fg"><label>Expected Answer / Model Answer *</label>
+        <textarea id="qm-answer" rows="4" placeholder="Enter model answer, correct option, or key points..."></textarea>
+      </div>
+      <div class="fg"><label>Marking Scheme / Key Points</label>
+        <textarea id="qm-scheme" rows="3" placeholder="e.g. 1 mark for each: a) ... b) ... c) ..."></textarea>
+      </div>
+      <div class="grid2">
+        <div class="fg"><label>Estimated Time (minutes)</label>
+          <input type="number" id="qm-time" min="1" max="30" value="2">
+        </div>
+        <div class="fg"><label>Tags</label>
+          <input type="text" id="qm-tags" placeholder="e.g. important, repeated, board-favourite">
+        </div>
+      </div>
+      <div class="flex gap8">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+          <input type="checkbox" id="qm-repeated"> Previously asked in board exam
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin-left:16px">
+          <input type="checkbox" id="qm-important"> Mark as important
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-question')">Cancel</button>
+      <button class="btn btn-navy" onclick="saveQuestion()">💾 Save Question</button>
+    </div>
+  </div>
+</div>
+
+<!-- Timetable Entry Modal -->
+<div class="modal-overlay hidden" id="modal-tt">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="ttmodal-title">Add Exam to Timetable</h2>
+      <button class="btn btn-ghost btn-icon" onclick="closeModal('modal-tt')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="fg"><label>Exam Name *</label>
+        <input type="text" id="tt-name" placeholder="e.g. Unit Test I – 2025-26">
+      </div>
+      <div class="grid2">
+        <div class="fg"><label>Standard *</label>
+          <select id="tt-std">
+            <option value="">All Standards</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+            <option>5</option><option>6</option><option>7</option><option>8</option>
+            <option>9</option><option>10</option>
+          </select>
+        </div>
+        <div class="fg"><label>Subject *</label>
+          <input type="text" id="tt-sub" placeholder="e.g. Mathematics, Science...">
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="fg"><label>Date *</label><input type="date" id="tt-date"></div>
+        <div class="fg"><label>Start Time *</label><input type="time" id="tt-time" value="10:00"></div>
+      </div>
+      <div class="grid3">
+        <div class="fg"><label>Duration</label>
+          <select id="tt-dur">
+            <option>30 Minutes</option><option>45 Minutes</option><option>1 Hour</option>
+            <option>1.5 Hours</option><option>2 Hours</option><option>2.5 Hours</option><option>3 Hours</option>
+          </select>
+        </div>
+        <div class="fg"><label>Total Marks</label><input type="number" id="tt-marks" value="20" min="5" max="100"></div>
+        <div class="fg"><label>Room / Hall</label><input type="text" id="tt-room" placeholder="e.g. Room 1, Hall A"></div>
+      </div>
+      <div class="fg"><label>Invigilator (optional)</label>
+        <input type="text" id="tt-inv" placeholder="Teacher name">
+      </div>
+      <div class="fg"><label>Special Instructions (optional)</label>
+        <textarea id="tt-inst" rows="3" placeholder="e.g. Open book not allowed. Calculators permitted."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-tt')">Cancel</button>
+      <button class="btn btn-navy" onclick="saveTTEntry()">💾 Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- View Paper Modal -->
+<div class="modal-overlay hidden" id="modal-view-paper">
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <h2 id="vp-title">Question Paper</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm btn-green" onclick="printContent('paper')">🖨 Print Paper</button>
+        <button class="btn btn-sm btn-orange" onclick="printContent('answers')">🖨 Print Answer Key</button>
+        <button class="btn btn-sm" onclick="copyContent()">📋 Copy</button>
+        <button class="btn btn-ghost btn-icon" onclick="closeModal('modal-view-paper')">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" style="padding:0">
+      <div class="tabs" style="padding:0 20px;margin-bottom:0;border-bottom:1px solid var(--gray200)">
+        <button class="tab active" id="vp-tab-q" onclick="vpTab('q')">📄 Question Paper</button>
+        <button class="tab" id="vp-tab-a" onclick="vpTab('a')">✅ Answer Key</button>
+        <button class="tab" id="vp-tab-bp" onclick="vpTab('bp')">📊 Blueprint</button>
+      </div>
+      <div style="padding:20px">
+        <div id="vp-q-content"></div>
+        <div id="vp-a-content" class="hidden"></div>
+        <div id="vp-bp-content" class="hidden"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div class="modal-overlay hidden" id="modal-confirm">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header"><h2>Confirm Delete</h2></div>
+    <div class="modal-body">
+      <p style="font-size:14px;color:var(--gray700)" id="confirm-msg">Are you sure you want to delete this item?</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-confirm')">Cancel</button>
+      <button class="btn btn-red" id="confirm-yes-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// COMPLETE BALBHARATI OFFICIAL SYLLABUS DATABASE
+// ═══════════════════════════════════════════════════════════════
+const SYLLABUS = {
+"1":{"English":["Alphabet and Phonics","Naming Words (Nouns)","Action Words (Verbs)","Describing Words (Adjectives)","Pronouns","Simple Sentences","Poems and Rhymes","Short Stories","My Family and Friends","Animals and Birds","Colours and Shapes","Days and Months"],"Marathi":["मराठी मुळाक्षरे (स्वर व व्यंजन)","शब्द ओळख","नाम","क्रियापद","साधी वाक्ये","कविता","छोट्या गोष्टी","माझे कुटुंब","प्राणी व पक्षी","रंग व आकार","आठवड्याचे दिवस","महिने व ऋतू"],"Hindi":["हिंदी वर्णमाला","शब्द पहचान","संज्ञा","क्रिया शब्द","सरल वाक्य","कविता","छोटी कहानियाँ","मेरा परिवार","पशु-पक्षी","रंग और आकार","दिन और महीने","मेरा घर"],"Mathematics":["Numbers 1–100 and Counting","Number Names and Place Value","Before After and Between","Addition Single Digit","Subtraction Single Digit","Shapes","Measurement","Time","Money","Patterns","Pictographs"],"EVS (Environmental Studies)":["My Body","My Family","My School","Plants Around Us","Animals Around Us","Food We Eat","Water and Its Uses","Air Around Us","Community Workers","Seasons","Festivals of India","Transport and Communication"]},
+"2":{"English":["Nouns Singular and Plural","Pronouns","Adjectives","Verbs Present and Past Tense","Articles A An The","Prepositions","Conjunctions","Simple and Compound Sentences","Reading Comprehension","Picture Composition","Poems","Punctuation"],"Marathi":["नाम – प्रकार व वचन","सर्वनाम","विशेषण","क्रियापद – वर्तमान व भूतकाळ","शब्दयोगी अव्यय","उभयान्वयी अव्यय","साधी व संयुक्त वाक्ये","वाचन उतारा","चित्र वर्णन","कविता","विरामचिन्हे","अनुस्वार"],"Hindi":["संज्ञा","सर्वनाम","विशेषण","क्रिया","अव्यय","समुच्चयबोधक","वाक्य प्रकार","गद्यांश","चित्र वर्णन","कविता","विराम चिह्न"],"Mathematics":["Numbers up to 1000","Place Value","Addition with Carry","Subtraction with Borrowing","Multiplication Tables 2–5","Division","Shapes 2D and 3D","Measurement","Time","Money","Word Problems","Patterns"],"EVS (Environmental Studies)":["Parts of a Plant","Animals and Their Homes","Food Chain","Clothing and Shelter","Sources of Water","Water Conservation","Weather and Seasons","Soil","Our Neighbourhood","Transport","Festivals","Waste and Cleanliness"]},
+"3":{"English":["Nouns Types","Pronouns Types","Adjectives Degrees","Verbs Simple Tenses","Adverbs","Prepositions","Conjunctions","Sentence Types","Reading Comprehension","Letter Writing","Story Writing","Poems"],"Marathi":["नाम – सामान्य विशेष समूहवाचक","सर्वनाम","विशेषण","क्रियापद – काळ","क्रियाविशेषण","शब्दयोगी अव्यय","वाक्यप्रकार","वाचन उतारा","पत्रलेखन","गोष्ट लेखन","कविता","व्याकरण सराव"],"Hindi":["संज्ञा – भेद","सर्वनाम","विशेषण","क्रिया – काल","क्रियाविशेषण","अव्यय","वाक्य के प्रकार","गद्यांश","पत्र लेखन","कहानी लेखन","कविता","व्याकरण"],"Mathematics":["4-Digit Numbers","Place Value","Addition and Subtraction","Multiplication Tables 2–10","Long Multiplication","Division","Fractions","Measurement","Time","Money","Geometry Lines and Angles","Word Problems"],"EVS (Environmental Studies)":["Living and Non-Living Things","Parts of a Plant","Adaptation in Plants","Animals Domestic and Wild","Adaptation in Animals","Food Sources and Nutrition","Digestion","Skeletal System","Clean Water","Air Pollution","Soil Erosion","Maps and Directions"]},
+"4":{"English":["Tenses Simple and Continuous","Active and Passive Voice","Direct and Indirect Speech","Reading Comprehension","Formal Letter Writing","Informal Letter Writing","Story Writing","Essay Writing","Notice Writing","Idioms and Phrases","Vocabulary","Grammar Revision"],"Marathi":["काळ – सामान्य व चालू","कर्तरी व कर्मणी प्रयोग","प्रत्यक्ष व अप्रत्यक्ष कथन","वाचन आकलन","औपचारिक पत्रलेखन","अनौपचारिक पत्रलेखन","गोष्ट लेखन","निबंध लेखन","सूचना लेखन","वाक्प्रचार व म्हणी","शब्दसंपत्ती","व्याकरण सराव"],"Hindi":["काल – सामान्य और चालू","वाच्य","प्रत्यक्ष और अप्रत्यक्ष","गद्यांश और काव्यांश","औपचारिक पत्र","अनौपचारिक पत्र","कहानी लेखन","निबंध लेखन","सूचना लेखन","मुहावरे","शब्द भंडार","व्याकरण"],"Mathematics":["Large Numbers Lakhs and Crores","Factors and Multiples","HCF and LCM","Fractions","Decimals","Percentage","Geometry Angles Triangles Quadrilaterals","Area and Perimeter","Volume","Data Handling","Algebra Introduction","Word Problems"],"EVS (Environmental Studies)":["The Universe Solar System","Earth Layers and Features","Weather and Climate","Water Cycle","Natural Disasters","Minerals and Rocks","Agriculture","Food Processing","Industries","Transport History","Communication","Environment and Conservation"]},
+"5":{"English":["Tenses Perfect Forms","Modals","Articles","Conjunctions Types","Reading Comprehension","Formal and Informal Letter","Essay Writing","Story Writing","Telegram and Notice","Sentence Transformation","Synonyms and Antonyms","Poem Appreciation"],"Marathi":["काळ – पूर्ण रूपे","उभयान्वयी अव्यय","वाचन आकलन","औपचारिक व अनौपचारिक पत्र","निबंध लेखन","गोष्ट लेखन","तार व सूचना","वाक्यपरिवर्तन","समानार्थी व विरुद्धार्थी","कविता आकलन","सारांश लेखन","व्याकरण सराव"],"Hindi":["काल – पूर्ण रूप","समुच्चयबोधक","पठन बोध","औपचारिक व अनौपचारिक पत्र","निबंध लेखन","कहानी लेखन","तार और सूचना","वाक्य परिवर्तन","पर्यायवाची और विपरीतार्थी","काव्य बोध","सारांश लेखन","व्याकरण"],"Mathematics":["Large Numbers","HCF and LCM","Fractions","Decimals","Percentage","Simple Interest Introduction","Profit and Loss","Unitary Method","Triangles and Properties","Circles Introduction","Area and Perimeter","Data Handling"],"General Science (EVS1)":["Nutrition in Plants","Adaptation in Living Organisms","Properties of Natural Resources","Nutrition in Organisms","Disaster Management","Substances We Use in Daily Life","Simple Machines","Our Earth and Universe"],"Social Science (EVS2)":["The Earth and the Maps","Specific Themes of the Earth","Effects of Rotation and Revolution","The Lithosphere and Rock Types","The Hydrosphere and Atmosphere","Natural Resources","Civic Life","History of the Early Period of India","The Medieval Period of Indian History","The Modern Period of Indian History"]},
+"6":{"English":["Prose Lesson Comprehension","Poetry Appreciation","Grammar Tenses","Grammar Voice and Narration","Grammar Clauses","Formal Letter Writing","Informal Letter Writing","Essay Writing","Story Writing","Unseen Comprehension","Vocabulary Idioms and Phrases","Notice and Invitation Writing"],"Marathi":["गद्य – धडे व प्रश्नोत्तरे","पद्य – आकलन व प्रश्न","व्याकरण – काळ (सर्व)","व्याकरण – प्रयोग","व्याकरण – वाक्यप्रकार","औपचारिक पत्रलेखन","अनौपचारिक पत्रलेखन","निबंध लेखन","गोष्ट लेखन","अपठित उतारा","शब्दसंपत्ती","जाहिरात व सूचना"],"Hindi":["गद्य – पाठ","पद्य – बोध","व्याकरण – काल","व्याकरण – वाच्य","औपचारिक पत्र","अनौपचारिक पत्र","निबंध लेखन","कहानी लेखन","अपठित गद्यांश","मुहावरे","विज्ञापन और सूचना","शब्द भंडार"],"Mathematics":["Integers","Fractions and Decimals Advanced","Ratio and Proportion","Percentage","Profit Loss and Discount","Simple Interest","Basic Algebra","Linear Equations","Lines and Angles","Triangles","Symmetry","Perimeter and Area","Data Handling","Practical Geometry"],"General Science":["The Living World","Classification of Microbes","Classification of Plants","Classification of Animals","Substances in the Surroundings","Substances in Daily Use","Motion and Types","Force and Types","Work and Energy","Simple Machines","Heat","Sound","Light and Shadows","Fun with Magnets","The Universe"],"History (Ancient India)":["The Indian Subcontinent and History","Sources of History","The Harappan Civilization","The Vedic Civilization","Religious Trends in Ancient India","Janapadas and Mahajanapadas","India during the Maurya Period","States after the Maurya Empire","Ancient Kingdoms of the South","Ancient India Cultural","Ancient India and the World"],"Civics (Local Government)":["Our Life in Society","Diversity in Society","Rural Local Government Bodies","Urban Local Government Bodies","District Administration"],"Geography":["The Earth and the Maps","Latitudes and Longitudes","Layers of the Earth and Rocks","The Lithosphere and Landforms","The Hydrosphere","The Atmosphere","Weather and Climate","Natural Vegetation and Wildlife","Introduction to Economics and Trade","Means of Transport and Communication"]},
+"7":{"English":["Prose Chapter Comprehension","Poetry Appreciation","Grammar Sentence Transformation","Grammar Tenses Advanced","Grammar Active Passive Direct Indirect","Formal Letter Complaint and Application","Report Writing","Essay Writing","Unseen Comprehension","Vocabulary Phrasal Verbs","Précis Writing","Advertisement Writing"],"Marathi":["गद्य – सविस्तर अभ्यास","पद्य – काव्यसौंदर्य","व्याकरण – वाक्यपरिवर्तन","व्याकरण – प्रयोग","औपचारिक पत्र","अहवाल लेखन","निबंध","अपठित उतारा","वाक्प्रचार व म्हणी","सारांश लेखन","जाहिरात लेखन","संभाषण लेखन"],"Hindi":["गद्य – विस्तृत अध्ययन","पद्य – गहन अध्ययन","व्याकरण – वाक्य परिवर्तन","व्याकरण – वाच्य","औपचारिक पत्र","रिपोर्ट लेखन","निबंध","अपठित गद्यांश","मुहावरे","सारांश लेखन","विज्ञापन","संवाद"],"Mathematics":["Integers Advanced","Fractions and Decimals Word Problems","Exponents and Powers","Algebraic Expressions","Linear Equations Word Problems","Ratio Proportion Unitary Method","Percentage Profit Loss Discount Tax","Simple and Compound Interest","Lines and Angles Theorems","Triangles Congruence","Quadrilaterals and Polygons","Area and Perimeter Composite","Solid Shapes","Data Handling and Probability"],"General Science":["The Living World Adaptations and Classification","Plants Structure and Function","Properties of Natural Resources","Nutrition in Living Organisms","Food Safety","Measurement of Physical Quantities","Motion Force and Work","Static Electricity","Current Electricity","Disaster Management","Cell Structure and Micro-organisms","Muscular and Digestive Systems","Propagation of Sound","Properties of Light","Elements Compounds and Mixtures","Metals and Nonmetals","The Universe"],"History (Medieval India)":["Sources of History","India before the Times of Shivaji Maharaj","Religious Synthesis","Maharashtra before the Times of Shivaji Maharaj","The Foundation of the Swaraj","Conflict with the Mughals","The Administration of the Swaraj","An Ideal Ruler","The Maratha War of Independence","The Expansion of the Maratha Power","Marathas – The Protectors of the Nation","Progression of the Empire","Life of the People in Maharashtra"],"Civics (Our Constitution)":["Introduction to our Constitution","Preamble to the Constitution","Fundamental Rights","Fundamental Duties and Directive Principles","The Legislature"],"Geography":["How Seasons Occur Part 1","The Sun the Moon and the Earth","Tides","Air Pressure","Winds","Natural Regions","Soils","How Seasons Occur Part 2","Agriculture","Human Settlements","Contour Maps and Landforms"]},
+"8":{"English":["Prose Detailed Textual Study","Poetry Critical Appreciation","Grammar Advanced Tenses and Voice","Grammar Narration and Clauses","Grammar Conditionals and Modals","Formal Writing Report Article Speech","Creative Writing Story and Essay","Comprehension Multiple Types","Vocabulary Advanced Idioms","Précis and Summary Writing","Notice Circular and E-mail","Debate and Dialogue Writing"],"Marathi":["गद्य – सखोल पाठ अभ्यास","पद्य – समालोचनात्मक आकलन","व्याकरण – प्रगत काळ व प्रयोग","व्याकरण – वाक्यप्रकार","औपचारिक लेखन","सर्जनशील लेखन","अपठित उतारा","शब्दसंपत्ती","सारांश लेखन","सूचना परिपत्रक ईमेल","वादविवाद व संवाद","जाहिरात व मुलाखत"],"Hindi":["गद्य – विस्तृत पाठ अध्ययन","पद्य – समीक्षात्मक बोध","व्याकरण – उन्नत काल और वाच्य","औपचारिक लेखन","रचनात्मक लेखन","अपठित बोध","शब्द भंडार","सारांश लेखन","सूचना परिपत्र ईमेल","वाद-विवाद और संवाद","विज्ञापन","मुहावरे"],"Mathematics":["Rational Numbers","Linear Equations in One Variable","Understanding Quadrilaterals","Practical Geometry","Data Handling Advanced","Squares and Square Roots","Cubes and Cube Roots","Compound Interest","Algebraic Expressions and Identities","Visualizing Solid Shapes","Surface Area and Volume","Exponents and Powers","Direct and Inverse Proportions","Factorization","Introduction to Graphs","Playing with Numbers"],"General Science":["Living World and Classification of Microbes","Health and Diseases","Force and Pressure","Current Electricity and Magnetism","Inside the Atom","Composition of Matter","Metals and Nonmetals","Pollution","Disaster Management","Cell and Cell Organelles","Human Body and Organ System","Introduction to Acid and Base","Chemical Change and Chemical Bond","Measurement and Effects of Heat","Sound","Reflection of Light","Man Made Materials","Ecosystems","Life Cycle of Stars"],"History (Modern India)":["Sources of History","Europe and India","Effects of British Rule","The Freedom Struggle of 1857","Social and Religious Reforms","Beginning of Freedom Movement","Non-co-operation Movement","Civil Disobedience Movement","Last Phase of Struggle for Independence","Armed Revolutionary Movement","Struggle for Equality","India Gains Independence","Fulfilment of Struggle for Independence","Formation of State of Maharashtra"],"Civics (Parliamentary System)":["Introduction to the Parliamentary System","The Indian Parliament","The Union Executive","The Indian Judicial System","The State Government","Bureaucracy"],"Geography":["Local Time and Standard Time","Interior of the Earth","Humidity and Clouds","Structure of Ocean Floor","Ocean Currents","Land Use","Population","Industries","Map Scale","Field Visit"]},
+"9":{"English":["Prose Advanced Textual Analysis","Poetry Detailed Appreciation","Grammar SSC Board Level","Formal Letter Official Complaint Business","Informal Letter Writing","Essay Writing All Types","Report and Article Writing","Comprehension Unseen Passage","Vocabulary Advanced","Summary Writing","Notice Telegram E-mail","Speech and Debate Writing"],"Marathi":["गद्य – सखोल विश्लेषण","पद्य – विस्तृत आकलन","व्याकरण – एसएससी बोर्ड स्तर","औपचारिक पत्र","अनौपचारिक पत्र","निबंध (सर्व प्रकार)","अहवाल व लेख","अपठित उतारा","शब्दसंपत्ती","सारांश लेखन","जाहिरात ईमेल तार","भाषण व वादविवाद"],"Hindi":["गद्य – विस्तृत विश्लेषण","पद्य – गहन बोध","व्याकरण – SSC बोर्ड स्तर","औपचारिक पत्र","अनौपचारिक पत्र","निबंध","रिपोर्ट और लेख","अपठित बोध","शब्द भंडार","सारांश लेखन","विज्ञापन ईमेल तार","भाषण और वाद-विवाद"],"Algebra (Mathematics 1)":["Sets","Real Numbers","Polynomials","Ratio and Proportion","Linear Equations in Two Variables","Financial Planning","Statistics"],"Geometry (Mathematics 2)":["Basic Concepts in Geometry","Parallel Lines","Triangles","Constructions of Triangles","Quadrilaterals","Circle","Co-ordinate Geometry","Trigonometry","Surface Area and Volume"],"Science and Technology":["Laws of Motion","Work and Energy","Current Electricity","Measurement of Matter","Acids Bases and Salts","Classification of Plants","Energy Flow in an Ecosystem","Useful and Harmful Microbes","Environmental Management","Information Communication Technology (ICT)","Reflection of Light","Study of Sound","Carbon An Important Element","Substances in Common Use","Life Processes in Living Organisms","Heredity and Variation","Introduction to Biotechnology","Observing Space Telescopes"],"History and Political Science":["Sources of History","India Events after 1960","India's Internal Challenges","Economic Development","Education","Empowerment of Women and Weaker Sections","Science and Technology","Industry and Trade","Changing Life 1","Changing Life 2","Post World War Political Developments","India's Foreign Policy","India's Defence System","The United Nations","India and Other Countries","International Problems"],"Geography":["Distributional Maps","Endogenetic Movements","Exogenetic Movements Part-1","Exogenetic Movements Part-2","Precipitation","Properties of Sea Water","International Date Line","Introduction to Economics","Trade","Urbanisation","Transport and Communication","Tourism"]},
+"10":{"English":["Prose Board Level Study","Poetry SSC Level Appreciation","Grammar Complete Revision","Formal Writing All Types","Creative and Argumentative Essay","Comprehension Board Pattern","Vocabulary Board Level","Summary and Précis Writing","Notice E-mail Telegram Board Pattern","Speech Interview and Debate","Letter to Editor","Expansion of Ideas"],"Marathi":["गद्य – बोर्ड स्तरीय अभ्यास","पद्य – एसएससी स्तर आकलन","व्याकरण – संपूर्ण उजळणी","लेखन – सर्व औपचारिक प्रकार","सर्जनशील व विचारात्मक निबंध","अपठित उतारा – बोर्ड पॅटर्न","शब्दसंपत्ती – बोर्ड स्तर","सारांश व संक्षेप लेखन","जाहिरात ईमेल तार","भाषण मुलाखत व वादविवाद","संपादकास पत्र","विचारविस्तार"],"Hindi":["गद्य – बोर्ड स्तरीय अध्ययन","पद्य – SSC स्तर बोध","व्याकरण – पूर्ण पुनरावलोकन","लेखन – सभी औपचारिक प्रकार","रचनात्मक और तर्कपूर्ण निबंध","अपठित बोध – बोर्ड पैटर्न","शब्द भंडार","सारांश लेखन","विज्ञापन ईमेल तार","भाषण साक्षात्कार वाद-विवाद","संपादक को पत्र","विचार विस्तार"],"Algebra (Mathematics 1)":["Linear Equations in Two Variables","Quadratic Equations","Arithmetic Progression","Financial Planning","Probability","Statistics"],"Geometry (Mathematics 2)":["Similarity","Pythagoras Theorem","Circle","Geometric Constructions","Co-ordinate Geometry","Trigonometry","Mensuration"],"Science and Technology Part 1":["Gravitation","Periodic Classification of Elements","Chemical Reactions and Equations","Effects of Electric Current","Heat","Refraction of Light","Lenses","Metallurgy","Carbon Compounds","Space Missions"],"Science and Technology Part 2":["Heredity and Evolution","Life Processes in Living Organisms Part 1","Life Processes in Living Organisms Part 2","Environmental Management","Towards Green Energy","Animal Classification","Introduction to Microbiology","Cell Biology and Biotechnology","Social Health","Disaster Management"],"History and Political Science":["Historiography Development in the West","Historiography Indian Tradition","Applied History","History of Indian Arts","Mass Media and History","Entertainment and History","Sports and History","Tourism and History","Heritage Management","Working of the Constitution","The Electoral Process","Political Parties","Social and Political Movements","Challenges faced by Indian Democracy"],"Geography":["Field Visit","Location and Extent","Physiography and Drainage","Climate","Natural Vegetation and Wildlife","Population","Human Settlements","Economy and Occupations","Tourism Transport and Communication"]}
+};
+
+// Section templates by total marks
+const SEC_TMPL = {
+10:[{n:"Q1. Objective Questions",t:"MCQ / Fill in Blanks / True-False / Match",m:6,pq:1,cnt:6,obj:true},{n:"Q2. Short Answer Questions",t:"Short Answer (2 marks)",m:4,pq:2,cnt:2,obj:false}],
+15:[{n:"Q1. Objective Questions",t:"MCQ / Fill in Blanks / True-False / Match",m:6,pq:1,cnt:6,obj:true},{n:"Q2. Short Answer (2M)",t:"Short Answer (2 marks)",m:6,pq:2,cnt:3,obj:false},{n:"Q3. Answer in Brief (3M)",t:"Short Answer (3 marks)",m:3,pq:3,cnt:1,obj:false}],
+20:[{n:"Q1. Objective Questions",t:"MCQ / Fill in Blanks / True-False / Match",m:8,pq:1,cnt:8,obj:true},{n:"Q2. Short Answer (2M)",t:"Short Answer (2 marks)",m:6,pq:2,cnt:3,obj:false},{n:"Q3. Answer in Brief (3M) – Attempt any 2 of 3",t:"Short Answer (3 marks)",m:6,pq:3,cnt:3,obj:false}],
+25:[{n:"Q1. Objective Questions",t:"MCQ / Fill in Blanks / True-False / Match",m:10,pq:1,cnt:10,obj:true},{n:"Q2. Short Answer (2M)",t:"Short Answer (2 marks)",m:8,pq:2,cnt:4,obj:false},{n:"Q3. Answer in Brief (3M) – Attempt any 2 of 3",t:"Answer in Brief (3 marks)",m:7,pq:3,cnt:3,obj:false}],
+40:[{n:"Q1. Objective Questions",t:"MCQ / Fill in Blanks / True-False / Match",m:12,pq:1,cnt:12,obj:true},{n:"Q2. Short Answer (2M) – Attempt any 4 of 5",t:"Short Answer (2 marks)",m:8,pq:2,cnt:5,obj:false},{n:"Q3. Answer in Brief (4M) – Attempt any 3 of 4",t:"Answer in Brief (4 marks)",m:12,pq:4,cnt:4,obj:false},{n:"Q4. Long Answer (8M)",t:"Long Answer (8 marks)",m:8,pq:8,cnt:1,obj:false}],
+50:[{n:"Q1. Objective Questions",t:"MCQ / Fill in Blanks / True-False / Match",m:16,pq:1,cnt:16,obj:true},{n:"Q2. Short Answer (2M) – Attempt any 5 of 6",t:"Short Answer (2 marks)",m:10,pq:2,cnt:6,obj:false},{n:"Q3. Answer in Brief (4M) – Attempt any 3 of 4",t:"Answer in Brief (4 marks)",m:12,pq:4,cnt:4,obj:false},{n:"Q4. Long Answer (6M) – Attempt any 2 of 3",t:"Long Answer (6 marks)",m:12,pq:6,cnt:3,obj:false}],
+80:[{n:"Q1. Objective Questions",t:"MCQ / Fill in Blanks / True-False / Match the Columns",m:20,pq:1,cnt:20,obj:true},{n:"Q2. Short Answer (2M) – Attempt any 4 of 5",t:"Short Answer (2 marks)",m:8,pq:2,cnt:5,obj:false},{n:"Q3. Short Answer (3M) – Attempt any 4 of 5",t:"Short Answer (3 marks)",m:12,pq:3,cnt:5,obj:false},{n:"Q4. Answer in Brief (5M) – Attempt any 3 of 4",t:"Answer in Brief (5 marks)",m:15,pq:5,cnt:4,obj:false},{n:"Q5. Long Answer (8M) – Attempt any 3 of 4",t:"Long Answer (8 marks)",m:24,pq:8,cnt:4,obj:false},{n:"Q6. Activity / Map / Diagram",t:"Activity / Map Work / Diagram Based",m:5,pq:5,cnt:1,obj:false}],
+100:[{n:"Q1. Objective Questions",t:"MCQ / Fill in Blanks / True-False / Match the Columns",m:20,pq:1,cnt:20,obj:true},{n:"Q2. Short Answer (2M) – Attempt any 5 of 6",t:"Short Answer (2 marks)",m:10,pq:2,cnt:6,obj:false},{n:"Q3. Short Answer (3M) – Attempt any 5 of 6",t:"Short Answer (3 marks)",m:15,pq:3,cnt:6,obj:false},{n:"Q4. Answer in Brief (5M) – Attempt any 4 of 5",t:"Answer in Brief (5 marks)",m:20,pq:5,cnt:5,obj:false},{n:"Q5. Long Answer (8M) – Attempt any 3 of 4",t:"Long Answer (8 marks)",m:24,pq:8,cnt:4,obj:false},{n:"Q6. Detailed Long Answer (11M) – Attempt 1 of 2",t:"Detailed Long Answer (11 marks)",m:11,pq:11,cnt:2,obj:false}]
+};
+
+// ═══════════════════════════════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════════════════════════════
+const STATE = {
+  loggedIn: false,
+  currentView: 'dashboard',
+  school: 'Kareshwar English Medium School',
+  year: '2025-26',
+  // Firebase
+  db: null,
+  auth: null,
+  fbUser: null,
+  questions: [],
+  papers: [],
+  timetable: [],
+  auditLog: [],
+  settings: {
+    watermarkText: 'CONFIDENTIAL',
+    watermarkEnabled: true,
+    paperLockEnabled: false,
+    printTracking: true,
+    autoBackup: true
+  },
+  genState: {
+    std:'', sub:'', chapter:'all', marks:20, sections:[],
+    diff:'mixed', lang:'English', examName:'Unit Test I',
+    duration:'1 Hour', date:'', medium:'English Medium',
+    instructions:'', seed:1, sets:1
+  },
+  editingQuestion: null,
+  editingTT: null,
+};
+
+// ═══════════════════════════════════════════════════════════════
+// PERSISTENCE
+// ═══════════════════════════════════════════════════════════════
+function persist() {
+  // Always save to localStorage as instant cache
+  try {
+    localStorage.setItem('ssc_questions', JSON.stringify(STATE.questions));
+    localStorage.setItem('ssc_papers', JSON.stringify(STATE.papers));
+    localStorage.setItem('ssc_timetable', JSON.stringify(STATE.timetable));
+    localStorage.setItem('ssc_audit', JSON.stringify(STATE.auditLog.slice(0,200)));
+    localStorage.setItem('ssc_settings', JSON.stringify(STATE.settings));
+    localStorage.setItem('ssc_school', STATE.school);
+    localStorage.setItem('ssc_year', STATE.year);
+  } catch(e) {}
+  // Also sync to Firebase Firestore if connected
+  fbSync();
+}
+
+async function fbSync() {
+  if(!STATE.db || !STATE.fbUser) return;
+  const uid = STATE.fbUser.uid;
+  try {
+    await STATE.db.collection('users').doc(uid).set({
+      questions: STATE.questions,
+      papers: STATE.papers.map(p=>({...p, content:p.content||'', answer:p.answer||'', blueprint:p.blueprint||''})),
+      timetable: STATE.timetable,
+      settings: STATE.settings,
+      school: STATE.school,
+      year: STATE.year,
+      auditLog: STATE.auditLog.slice(0,100),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, {merge:true});
+  } catch(e) { console.warn('Firebase sync error:', e.message); }
+}
+function load() {
+  // Load from localStorage as instant cache (works offline too)
+  try {
+    STATE.questions = JSON.parse(localStorage.getItem('ssc_questions')||'[]');
+    STATE.papers = JSON.parse(localStorage.getItem('ssc_papers')||'[]');
+    STATE.timetable = JSON.parse(localStorage.getItem('ssc_timetable')||'[]');
+    STATE.auditLog = JSON.parse(localStorage.getItem('ssc_audit')||'[]');
+    STATE.settings = {...STATE.settings,...JSON.parse(localStorage.getItem('ssc_settings')||'{}')};
+    STATE.school = localStorage.getItem('ssc_school')||STATE.school;
+    STATE.year = localStorage.getItem('ssc_year')||STATE.year;
+  } catch(e) {}
+}
+
+async function fbLoad() {
+  // Load fresh data from Firestore and merge
+  if(!STATE.db || !STATE.fbUser) return;
+  try {
+    const doc = await STATE.db.collection('users').doc(STATE.fbUser.uid).get();
+    if(doc.exists) {
+      const d = doc.data();
+      if(d.questions) STATE.questions = d.questions;
+      if(d.papers) STATE.papers = d.papers;
+      if(d.timetable) STATE.timetable = d.timetable;
+      if(d.settings) STATE.settings = {...STATE.settings, ...d.settings};
+      if(d.school) STATE.school = d.school;
+      if(d.year) STATE.year = d.year;
+      if(d.auditLog) STATE.auditLog = d.auditLog;
+      // Also store Anthropic key if saved
+      if(d.anthropicKey) localStorage.setItem('ssc_api_key', d.anthropicKey);
+      // Update localStorage cache
+      localStorage.setItem('ssc_questions', JSON.stringify(STATE.questions));
+      localStorage.setItem('ssc_papers', JSON.stringify(STATE.papers));
+      localStorage.setItem('ssc_timetable', JSON.stringify(STATE.timetable));
+      localStorage.setItem('ssc_settings', JSON.stringify(STATE.settings));
+      localStorage.setItem('ssc_school', STATE.school);
+      localStorage.setItem('ssc_year', STATE.year);
+    }
+    updateBadges();
+    if(STATE.currentView) nav(STATE.currentView);
+  } catch(e) { console.warn('Firebase load error:', e.message); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  FIREBASE INIT & AUTH  ████████
+// ═══════════════════════════════════════════════════════════════
+const FB_CONFIG = {
+  apiKey: "AIzaSyDumkQzvVGobhIFPAAHu8bu-7jYrGFI0uY",
+  authDomain: "exam-manager-de310.firebaseapp.com",
+  projectId: "exam-manager-de310",
+  storageBucket: "exam-manager-de310.appspot.com",
+  messagingSenderId: "662921139187",
+  appId: "1:662921139187:web:af63905df55ed24b103886"
+};
+
+function initFirebase() {
+  try {
+    if(!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+    STATE.db = firebase.firestore();
+    STATE.auth = firebase.auth();
+
+    // Listen for auth state changes
+    STATE.auth.onAuthStateChanged(async (user) => {
+      if(user) {
+        STATE.fbUser = user;
+        STATE.loggedIn = true;
+        // Update UI
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app').classList.add('visible');
+        const displayName = user.email.split('@')[0];
+        document.getElementById('sb-username').textContent = user.email;
+        addAudit('login', 'Signed in via Firebase: ' + user.email, 'info');
+        // Load data from Firestore
+        showLoadingOverlay('Loading your data from Firebase...');
+        load(); // Load localStorage cache first for instant display
+        updateBadges();
+        nav('dashboard');
+        await fbLoad(); // Then load fresh Firestore data
+        hideLoadingOverlay();
+        // Check API key
+        if(!getApiKey()) {
+          setTimeout(() => {
+            document.getElementById('apikey-input').value = '';
+            openModal('modal-apikey');
+          }, 1000);
+        }
+      } else {
+        STATE.fbUser = null;
+        STATE.loggedIn = false;
+        document.getElementById('login-screen').style.display = 'flex';
+        document.getElementById('app').classList.remove('visible');
+        hideLoadingOverlay();
+      }
+    });
+    console.log('Firebase initialized successfully');
+  } catch(e) {
+    console.error('Firebase init error:', e);
+    toast('Firebase connection error. Using offline mode.', 'warn');
+  }
+}
+
+function showLoadingOverlay(msg) {
+  let ov = document.getElementById('fb-loading-overlay');
+  if(!ov) {
+    ov = document.createElement('div');
+    ov.id = 'fb-loading-overlay';
+    ov.style.cssText = 'position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9998;gap:16px';
+    ov.innerHTML = `<div style="width:40px;height:40px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite"></div>
+      <div style="color:rgba(255,255,255,.8);font-size:14px" id="fb-load-msg">${msg||'Loading...'}</div>
+      <div style="color:rgba(255,255,255,.4);font-size:12px">SSC Exam Paper Manager</div>`;
+    document.body.appendChild(ov);
+  } else {
+    const el = document.getElementById('fb-load-msg');
+    if(el) el.textContent = msg||'Loading...';
+    ov.style.display = 'flex';
+  }
+}
+function hideLoadingOverlay() {
+  const ov = document.getElementById('fb-loading-overlay');
+  if(ov) ov.style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOGIN / LOGOUT
+// ═══════════════════════════════════════════════════════════════
+function doLogin() {
+  const email = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  if(!email || !pass) {
+    document.getElementById('login-err').textContent = '⚠ Please enter email and password';
+    document.getElementById('login-err').style.display = 'block';
+    return;
+  }
+  const btn = document.getElementById('login-btn-main');
+  btn.textContent = 'Signing in...';
+  btn.disabled = true;
+  document.getElementById('login-err').style.display = 'none';
+
+  if(!STATE.auth) {
+    // Firebase not ready yet, try again
+    btn.textContent = 'Sign In →'; btn.disabled = false;
+    toast('Firebase not ready. Please wait a moment and try again.', 'warn');
+    return;
+  }
+
+  STATE.auth.signInWithEmailAndPassword(email, pass)
+    .then(() => {
+      // onAuthStateChanged will handle the rest
+      btn.textContent = 'Sign In →'; btn.disabled = false;
+    })
+    .catch(err => {
+      btn.textContent = 'Sign In →'; btn.disabled = false;
+      const msgs = {
+        'auth/user-not-found': '⚠ No account found with this email',
+        'auth/wrong-password': '⚠ Incorrect password',
+        'auth/invalid-email': '⚠ Invalid email address',
+        'auth/too-many-requests': '⚠ Too many attempts. Try again later.',
+        'auth/invalid-credential': '⚠ Incorrect email or password'
+      };
+      const errEl = document.getElementById('login-err');
+      errEl.textContent = msgs[err.code] || '⚠ ' + err.message;
+      errEl.style.display = 'block';
+    });
+}
+function doLogout() {
+  if(!confirm('Logout from SSC Exam Manager?')) return;
+  addAudit('logout','Admin signed out','info');
+  persist();
+  if(STATE.auth) {
+    STATE.auth.signOut().catch(e=>console.warn('Signout error:',e));
+  } else {
+    STATE.loggedIn=false;
+    document.getElementById('app').classList.remove('visible');
+    document.getElementById('login-screen').style.display='flex';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+function nav(view) {
+  STATE.currentView = view;
+  document.querySelectorAll('.nav-btn[id^="nb-"]').forEach(b=>b.classList.remove('active'));
+  const nb = document.getElementById('nb-'+view);
+  if(nb) nb.classList.add('active');
+  const titles = {dashboard:'Dashboard',qbank:'Question Bank',generator:'Paper Generator',papers:'Paper Archive',timetable:'Exam Timetable',security:'Paper Security',setup:'School Setup',backup:'Backup & Restore'};
+  document.getElementById('page-title').textContent = titles[view]||view;
+  document.getElementById('topbar-actions').innerHTML='';
+  const views = {dashboard:renderDashboard,qbank:renderQBank,generator:renderGenerator,papers:renderPapers,timetable:renderTimetable,security:renderSecurity,setup:renderSetup,backup:renderBackup};
+  if(views[view]) views[view]();
+  // Close mobile sidebar
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  if(window.innerWidth<=768) sb.classList.toggle('open');
+  else sb.classList.toggle('mini');
+}
+
+function updateBadges() {
+  document.getElementById('qb-count').textContent = STATE.questions.length;
+  document.getElementById('arc-count').textContent = STATE.papers.length;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// AUDIT LOG
+// ═══════════════════════════════════════════════════════════════
+function addAudit(action, detail, level='info') {
+  STATE.auditLog.unshift({
+    id: Date.now(),
+    action, detail, level,
+    time: new Date().toLocaleString('en-IN'),
+    user: STATE.adminUser
+  });
+  if(STATE.auditLog.length>200) STATE.auditLog.pop();
+  persist();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════
+function toast(msg, type='', dur=2800) {
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.innerHTML = `<span>${type==='success'?'✅':type==='error'?'❌':type==='warn'?'⚠️':'ℹ️'}</span> ${msg}`;
+  document.getElementById('toast-container').appendChild(t);
+  requestAnimationFrame(()=>{ requestAnimationFrame(()=>t.classList.add('show')); });
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),400); }, dur);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function confirmDelete(msg, cb) {
+  document.getElementById('confirm-msg').textContent = msg;
+  document.getElementById('confirm-yes-btn').onclick = ()=>{ cb(); closeModal('modal-confirm'); };
+  openModal('modal-confirm');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  DASHBOARD  ████████
+// ═══════════════════════════════════════════════════════════════
+function renderDashboard() {
+  const c = document.getElementById('content');
+  const upcoming = STATE.timetable.filter(t=>{
+    if(!t.date) return false;
+    return new Date(t.date) >= new Date(new Date().toDateString());
+  }).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const recent = STATE.papers.slice(0,5);
+  const totalQ = STATE.questions.length;
+  const bySubj = {};
+  STATE.questions.forEach(q=>{ bySubj[q.sub]=(bySubj[q.sub]||0)+1; });
+  const topSubj = Object.entries(bySubj).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  c.innerHTML = `
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#eff6ff">📄</div>
+    <div class="stat-val">${STATE.papers.length}</div>
+    <div class="stat-lbl">Total Papers</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#f0fdf4">🗄</div>
+    <div class="stat-val">${totalQ}</div>
+    <div class="stat-lbl">Questions in Bank</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#fffbeb">📅</div>
+    <div class="stat-val">${upcoming.length}</div>
+    <div class="stat-lbl">Upcoming Exams</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#fef2f2">🔒</div>
+    <div class="stat-val">${STATE.auditLog.filter(a=>a.level==='warn'||a.level==='danger').length}</div>
+    <div class="stat-lbl">Security Alerts</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#f5f3ff">🏫</div>
+    <div class="stat-val">${[...new Set(STATE.papers.map(p=>p.std))].length}</div>
+    <div class="stat-lbl">Standards Covered</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:#fff7ed">📊</div>
+    <div class="stat-val">${STATE.timetable.length}</div>
+    <div class="stat-lbl">Scheduled Exams</div>
+  </div>
+</div>
+
+<div class="grid2">
+  <div>
+    <div class="card">
+      <div class="card-title"><span>📅 Upcoming Exams</span> <button class="btn btn-xs btn-navy" onclick="nav('timetable')">View All</button></div>
+      ${upcoming.length===0?'<div class="text-center text-muted" style="padding:20px">No upcoming exams scheduled</div>':
+      upcoming.slice(0,5).map(t=>`
+        <div class="flex-between mb12" style="padding:8px;background:var(--gray50);border-radius:var(--r);border-left:3px solid var(--blue)">
+          <div>
+            <div style="font-size:13px;font-weight:600">${t.name}</div>
+            <div class="text-muted text-sm">${t.sub} · Std ${t.std||'All'} · ${t.marks}M · ${t.duration}</div>
+          </div>
+          <div class="text-right">
+            <div class="badge badge-blue" style="font-size:11px">${new Date(t.date).toLocaleDateString('en-IN',{day:'2-digit',month:'short'})}</div>
+            <div class="text-muted text-xs mt8">${t.time}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="card mt12">
+      <div class="card-title"><span>📄 Recent Papers</span> <button class="btn btn-xs btn-navy" onclick="nav('papers')">View All</button></div>
+      ${recent.length===0?'<div class="text-center text-muted" style="padding:20px">No papers generated yet</div>':
+      recent.map(p=>`
+        <div class="flex-between mb12" style="cursor:pointer;padding:8px;border-radius:var(--r);border:1px solid var(--gray200)" onclick="viewPaper('${p.id}')">
+          <div>
+            <div style="font-size:13px;font-weight:600">${p.examName}</div>
+            <div class="text-muted text-sm">${p.sub} · Std ${p.std} · ${p.marks}M</div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-muted">${p.dateLabel}</div>
+            ${p.locked?'<span class="badge badge-red text-xs mt8">🔒 Locked</span>':'<span class="badge badge-green text-xs mt8">✓ Ready</span>'}
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-title"><span>🗄 Question Bank by Subject</span></div>
+      ${topSubj.length===0?'<div class="text-center text-muted" style="padding:20px">No questions added yet<br><button class="btn btn-sm btn-navy mt12" onclick="nav(\'qbank\')">+ Add Questions</button></div>':
+      topSubj.map(([sub,cnt])=>{
+        const pct = Math.round(cnt/totalQ*100);
+        return `<div class="mb12">
+          <div class="flex-between mb12"><span class="text-sm fw6">${sub}</span><span class="badge badge-blue">${cnt}Q</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('')}
+      ${topSubj.length>0?`<button class="btn btn-sm btn-navy mt12" onclick="nav('qbank')">➕ Add More Questions</button>`:''}
+    </div>
+
+    <div class="card mt12">
+      <div class="card-title"><span>⚡ Quick Actions</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn btn-navy" onclick="nav('generator')" style="justify-content:flex-start">✨ Generate New Question Paper</button>
+        <button class="btn" onclick="openAddQuestion()" style="justify-content:flex-start">➕ Add Question to Bank</button>
+        <button class="btn" onclick="nav('timetable')" style="justify-content:flex-start">📅 Schedule Exam</button>
+        <button class="btn" onclick="nav('papers')" style="justify-content:flex-start">📂 Browse Paper Archive</button>
+        <button class="btn" onclick="nav('security')" style="justify-content:flex-start">🔒 Paper Security Log</button>
+      </div>
+    </div>
+
+    <div class="card mt12">
+      <div class="card-title"><span>🏫 School Info</span></div>
+      <div class="text-sm" style="line-height:2">
+        <div><span class="text-muted">School:</span> <strong>${STATE.school}</strong></div>
+        <div><span class="text-muted">Year:</span> <strong>${STATE.year}</strong></div>
+        <div><span class="text-muted">Admin:</span> <strong>${STATE.adminUser}</strong></div>
+        <div><span class="text-muted">Last backup:</span> <strong>${localStorage.getItem('ssc_last_backup')||'Not yet'}</strong></div>
+      </div>
+      <button class="btn btn-sm mt12" onclick="nav('setup')">⚙️ Edit School Setup</button>
+    </div>
+  </div>
+</div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  QUESTION BANK  ████████
+// ═══════════════════════════════════════════════════════════════
+function renderQBank() {
+  const ta = document.getElementById('topbar-actions');
+  ta.innerHTML = `<button class="btn btn-navy" onclick="openAddQuestion()">➕ Add Question</button>`;
+  const c = document.getElementById('content');
+  // Build filter state
+  const fStd = window._qf_std||'';
+  const fSub = window._qf_sub||'';
+  const fType = window._qf_type||'';
+  const fDiff = window._qf_diff||'';
+  const fSearch = window._qf_search||'';
+
+  let filtered = STATE.questions.filter(q=>{
+    if(fStd && q.std!==fStd) return false;
+    if(fSub && q.sub!==fSub) return false;
+    if(fType && q.type!==fType) return false;
+    if(fDiff && q.diff!==fDiff) return false;
+    if(fSearch && !q.qtext.toLowerCase().includes(fSearch.toLowerCase()) && !q.topic.toLowerCase().includes(fSearch.toLowerCase())) return false;
+    return true;
+  });
+
+  const stdOptions = ['','1','2','3','4','5','6','7','8','9','10'];
+  const subOptions = fStd && SYLLABUS[fStd] ? ['', ...Object.keys(SYLLABUS[fStd])] : [''];
+  const typeOptions = ['','MCQ','FIB','TF','MATCH','ONE','SHORT2','SHORT3','SHORT4','LONG','NUM','GRAM','LETTER','MAP','DIAGRAM','CASE'];
+  const typeLabels = {'MCQ':'MCQ','FIB':'Fill Blanks','TF':'True/False','MATCH':'Match Cols','ONE':'One Word','SHORT2':'Short 2M','SHORT3':'Short 3M','SHORT4':'Short 4M','LONG':'Long Answer','NUM':'Numerical','GRAM':'Grammar','LETTER':'Letter/Essay','MAP':'Map Work','DIAGRAM':'Diagram','CASE':'Case Study'};
+
+  c.innerHTML = `
+<div class="card mb16">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+    <input type="text" placeholder="🔍 Search questions..." value="${fSearch}" oninput="window._qf_search=this.value;renderQBank()" style="flex:1;min-width:180px;padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+    <select onchange="window._qf_std=this.value;window._qf_sub='';renderQBank()" style="padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+      <option value="">All Standards</option>
+      ${stdOptions.filter(s=>s).map(s=>`<option value="${s}" ${fStd===s?'selected':''}>${s==='10'?'Std 10':'Std '+s}</option>`).join('')}
+    </select>
+    <select onchange="window._qf_sub=this.value;renderQBank()" style="padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+      <option value="">All Subjects</option>
+      ${subOptions.filter(s=>s).map(s=>`<option value="${s}" ${fSub===s?'selected':''}>${s}</option>`).join('')}
+    </select>
+    <select onchange="window._qf_type=this.value;renderQBank()" style="padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+      <option value="">All Types</option>
+      ${typeOptions.filter(t=>t).map(t=>`<option value="${t}" ${fType===t?'selected':''}>${typeLabels[t]||t}</option>`).join('')}
+    </select>
+    <select onchange="window._qf_diff=this.value;renderQBank()" style="padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+      <option value="">All Difficulty</option>
+      <option value="easy" ${fDiff==='easy'?'selected':''}>Easy</option>
+      <option value="medium" ${fDiff==='medium'?'selected':''}>Medium</option>
+      <option value="hard" ${fDiff==='hard'?'selected':''}>Hard</option>
+    </select>
+    <span class="badge badge-blue">${filtered.length} / ${STATE.questions.length} Q</span>
+    ${STATE.questions.length>0?`<button class="btn btn-sm btn-red" onclick="clearAllConfirm()">🗑 Clear All</button>`:''}
+  </div>
+</div>
+${filtered.length===0?`
+  <div class="card text-center" style="padding:60px 20px">
+    <div style="font-size:48px;margin-bottom:12px">🗄</div>
+    <div style="font-size:16px;font-weight:600;color:var(--gray600);margin-bottom:8px">Question Bank is ${STATE.questions.length===0?'Empty':'No Match'}</div>
+    <div class="text-muted mb16">${STATE.questions.length===0?'Start building your question bank. Add questions with subject, chapter, type, and marks.':'Try changing the filters above.'}</div>
+    <button class="btn btn-navy" onclick="openAddQuestion()">➕ Add First Question</button>
+  </div>`:
+  filtered.map(q=>`
+  <div class="q-card" onclick="editQuestion('${q.id}')">
+    <div class="flex-between mb12">
+      <div class="flex gap6 flex-wrap">
+        <span class="badge badge-navy">Std ${q.std}</span>
+        <span class="badge badge-blue">${q.sub}</span>
+        <span class="badge badge-gray">${q.chapter}</span>
+        ${q.topic?`<span class="badge badge-gray">📌 ${q.topic}</span>`:''}
+      </div>
+      <div class="flex gap6">
+        <span class="badge ${q.diff==='easy'?'badge-green':q.diff==='hard'?'badge-red':'badge-amber'}">${q.diff}</span>
+        <span class="badge badge-purple">${typeLabels[q.type]||q.type}</span>
+        <span class="badge badge-navy">${q.marks}M</span>
+        ${q.repeated?'<span class="badge badge-orange">🔄 Board</span>':''}
+        ${q.important?'<span class="badge badge-red">⭐ Imp</span>':''}
+        <button class="btn btn-xs btn-red" onclick="event.stopPropagation();deleteQuestion('${q.id}')">🗑</button>
+      </div>
+    </div>
+    <div class="q-text">${escHtml(q.qtext).substring(0,200)}${q.qtext.length>200?'...':''}</div>
+    <div class="text-xs text-muted mt8">📅 ${q.addedOn||'—'} · ⏱ Est. ${q.timeReq||2} min</div>
+  </div>`).join('')}`;
+}
+
+function openAddQuestion() {
+  STATE.editingQuestion = null;
+  document.getElementById('qmodal-title').textContent = 'Add Question to Bank';
+  ['qm-std','qm-sub','qm-ch','qm-topic','qm-type','qm-marks','qm-diff','qm-medium','qm-year','qm-qtext','qm-options','qm-answer','qm-scheme','qm-time','qm-tags'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value = id==='qm-diff'?'medium':id==='qm-marks'?'1':id==='qm-time'?'2':id==='qm-medium'?'English':'';
+  });
+  document.getElementById('qm-repeated').checked = false;
+  document.getElementById('qm-important').checked = false;
+  document.getElementById('qm-sub').innerHTML = '<option value="">Select Std First</option>';
+  document.getElementById('qm-ch').innerHTML = '<option value="">Select Sub First</option>';
+  openModal('modal-question');
+}
+
+function editQuestion(id) {
+  const q = STATE.questions.find(x=>x.id===id);
+  if(!q) return;
+  STATE.editingQuestion = id;
+  document.getElementById('qmodal-title').textContent = 'Edit Question';
+  document.getElementById('qm-std').value = q.std;
+  qmStdChange();
+  setTimeout(()=>{
+    document.getElementById('qm-sub').value = q.sub;
+    qmSubChange();
+    setTimeout(()=>{ document.getElementById('qm-ch').value = q.chapter; },50);
+  },50);
+  document.getElementById('qm-topic').value = q.topic||'';
+  document.getElementById('qm-type').value = q.type;
+  document.getElementById('qm-marks').value = q.marks;
+  document.getElementById('qm-diff').value = q.diff;
+  document.getElementById('qm-medium').value = q.medium||'English';
+  document.getElementById('qm-year').value = q.boardYear||'';
+  document.getElementById('qm-qtext').value = q.qtext;
+  document.getElementById('qm-options').value = q.options||'';
+  document.getElementById('qm-answer').value = q.answer;
+  document.getElementById('qm-scheme').value = q.scheme||'';
+  document.getElementById('qm-time').value = q.timeReq||2;
+  document.getElementById('qm-tags').value = q.tags||'';
+  document.getElementById('qm-repeated').checked = !!q.repeated;
+  document.getElementById('qm-important').checked = !!q.important;
+  openModal('modal-question');
+}
+
+function qmStdChange() {
+  const std = document.getElementById('qm-std').value;
+  const subEl = document.getElementById('qm-sub');
+  subEl.innerHTML = '<option value="">Select Subject</option>';
+  if(std && SYLLABUS[std]) Object.keys(SYLLABUS[std]).forEach(s=>{ const o=document.createElement('option');o.value=s;o.textContent=s;subEl.appendChild(o); });
+  document.getElementById('qm-ch').innerHTML = '<option value="">Select Sub First</option>';
+}
+function qmSubChange() {
+  const std = document.getElementById('qm-std').value;
+  const sub = document.getElementById('qm-sub').value;
+  const chEl = document.getElementById('qm-ch');
+  chEl.innerHTML = '<option value="">All Chapters</option>';
+  if(std && sub && SYLLABUS[std]&&SYLLABUS[std][sub]) SYLLABUS[std][sub].forEach((ch,i)=>{ const o=document.createElement('option');o.value=ch;o.textContent=(i+1)+'. '+ch;chEl.appendChild(o); });
+}
+
+function saveQuestion() {
+  const std = document.getElementById('qm-std').value;
+  const sub = document.getElementById('qm-sub').value;
+  const qtext = document.getElementById('qm-qtext').value.trim();
+  const answer = document.getElementById('qm-answer').value.trim();
+  if(!std||!sub||!qtext||!answer) { toast('Please fill Standard, Subject, Question Text and Answer','error'); return; }
+  const q = {
+    id: STATE.editingQuestion || Date.now().toString(),
+    std, sub,
+    chapter: document.getElementById('qm-ch').value || 'General',
+    topic: document.getElementById('qm-topic').value.trim(),
+    type: document.getElementById('qm-type').value,
+    marks: parseInt(document.getElementById('qm-marks').value)||1,
+    diff: document.getElementById('qm-diff').value,
+    medium: document.getElementById('qm-medium').value,
+    boardYear: document.getElementById('qm-year').value.trim(),
+    qtext, options: document.getElementById('qm-options').value.trim(),
+    answer, scheme: document.getElementById('qm-scheme').value.trim(),
+    timeReq: parseInt(document.getElementById('qm-time').value)||2,
+    tags: document.getElementById('qm-tags').value.trim(),
+    repeated: document.getElementById('qm-repeated').checked,
+    important: document.getElementById('qm-important').checked,
+    addedOn: new Date().toLocaleDateString('en-IN'),
+  };
+  if(STATE.editingQuestion) {
+    const idx = STATE.questions.findIndex(x=>x.id===STATE.editingQuestion);
+    if(idx>-1) STATE.questions[idx]=q;
+    toast('Question updated','success');
+    addAudit('qbank_edit',`Edited question Std${std} ${sub}`,'info');
+  } else {
+    STATE.questions.push(q);
+    toast('Question added to bank','success');
+    addAudit('qbank_add',`Added question Std${std} ${sub}`,'info');
+  }
+  persist(); updateBadges(); closeModal('modal-question');
+  if(STATE.currentView==='qbank') renderQBank();
+}
+
+function deleteQuestion(id) {
+  const q = STATE.questions.find(x=>x.id===id);
+  confirmDelete(`Delete question: "${(q?.qtext||'').substring(0,60)}..."?`, ()=>{
+    STATE.questions = STATE.questions.filter(x=>x.id!==id);
+    persist(); updateBadges(); renderQBank();
+    toast('Question deleted','warn'); addAudit('qbank_delete','Deleted question','warn');
+  });
+}
+function clearAllConfirm() {
+  confirmDelete(`Delete ALL ${STATE.questions.length} questions from the bank? This cannot be undone.`, ()=>{
+    STATE.questions=[]; persist(); updateBadges(); renderQBank();
+    toast('Question bank cleared','warn'); addAudit('qbank_clear','Cleared entire question bank','warn');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  PAPER GENERATOR  ████████
+// ═══════════════════════════════════════════════════════════════
+function renderGenerator() {
+  const ta = document.getElementById('topbar-actions');
+  ta.innerHTML = `<button class="btn btn-navy" onclick="doGenerate(false)">✨ Generate Paper ↗</button>`;
+  const gs = STATE.genState;
+  const c = document.getElementById('content');
+  buildSections();
+
+  c.innerHTML = `
+<div class="grid2">
+<div>
+<div class="card">
+  <div class="card-title"><span>🏫 Paper Details</span></div>
+  <div class="grid2">
+    <div class="fg"><label>Standard *</label>
+      <select id="g-std" onchange="gsStdChange(this.value)">
+        <option value="">— Select —</option>
+        ${['1','2','3','4','5','6','7','8','9','10'].map(s=>`<option value="${s}" ${gs.std===s?'selected':''}>Std ${s}</option>`).join('')}
+      </select>
+    </div>
+    <div class="fg"><label>Subject *</label>
+      <select id="g-sub" onchange="gsSubChange(this.value)">
+        <option value="">— Select Std —</option>
+        ${gs.std && SYLLABUS[gs.std] ? Object.keys(SYLLABUS[gs.std]).map(s=>`<option value="${s}" ${gs.sub===s?'selected':''}>${s}</option>`).join('') : ''}
+      </select>
+    </div>
+  </div>
+  <div class="fg"><label>Chapter / Unit</label>
+    <select id="g-ch" onchange="gs.chapter=this.value">
+      <option value="all">📚 All Chapters (Full Syllabus)</option>
+      ${gs.std && gs.sub && SYLLABUS[gs.std]&&SYLLABUS[gs.std][gs.sub] ? SYLLABUS[gs.std][gs.sub].map((ch,i)=>`<option value="${ch}" ${gs.chapter===ch?'selected':''}>Ch ${i+1}: ${ch}</option>`).join('') : ''}
+    </select>
+  </div>
+  <div class="grid2">
+    <div class="fg"><label>Exam Name</label><input type="text" id="g-exam" value="${gs.examName}" oninput="gs.examName=this.value"></div>
+    <div class="fg"><label>Academic Year</label><input type="text" id="g-yr" value="${STATE.year}" oninput="STATE.year=this.value"></div>
+  </div>
+  <div class="grid2">
+    <div class="fg"><label>Date</label><input type="date" id="g-date" value="${gs.date}" oninput="gs.date=this.value"></div>
+    <div class="fg"><label>Duration</label>
+      <select id="g-dur" onchange="gs.duration=this.value">
+        ${['30 Minutes','45 Minutes','1 Hour','1.5 Hours','2 Hours','2.5 Hours','3 Hours'].map(d=>`<option ${gs.duration===d?'selected':''}>${d}</option>`).join('')}
+      </select>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="fg"><label>Medium</label>
+      <select id="g-med" onchange="gs.medium=this.value">
+        ${['English Medium','Marathi Medium','Semi-English'].map(m=>`<option ${gs.medium===m?'selected':''}>${m}</option>`).join('')}
+      </select>
+    </div>
+    <div class="fg"><label>Paper Language</label>
+      <select id="g-lang" onchange="gs.lang=this.value">
+        ${['English','Marathi','Hindi','Bilingual'].map(l=>`<option ${gs.lang===l?'selected':''}>${l}</option>`).join('')}
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title"><span>🎯 Quality Settings</span></div>
+  <div class="grid2">
+    <div class="fg"><label>Difficulty Mix</label>
+      <select id="g-diff" onchange="gs.diff=this.value">
+        <option value="easy" ${gs.diff==='easy'?'selected':''}>Easy – Simple Recall</option>
+        <option value="medium" ${gs.diff==='medium'?'selected':''}>Medium – Understanding</option>
+        <option value="hard" ${gs.diff==='hard'?'selected':''}>Hard – Application</option>
+        <option value="mixed" ${gs.diff==='mixed'?'selected':''}>Mixed – All Levels</option>
+      </select>
+    </div>
+    <div class="fg"><label>Number of Sets</label>
+      <select id="g-sets" onchange="gs.sets=parseInt(this.value)">
+        <option value="1" ${gs.sets===1?'selected':''}>1 Set</option>
+        <option value="2" ${gs.sets===2?'selected':''}>2 Sets (A & B)</option>
+        <option value="4" ${gs.sets===4?'selected':''}>4 Sets (A, B, C, D)</option>
+      </select>
+    </div>
+  </div>
+  <div class="fg"><label>Special Instructions</label>
+    <input type="text" id="g-inst" value="${gs.instructions}" placeholder="e.g. All questions are compulsory. Use blue ink only." oninput="gs.instructions=this.value">
+  </div>
+  <div class="fg">
+    <label>Shuffle Seed (change for different questions each time)</label>
+    <div style="display:flex;gap:6px">
+      <input type="number" id="g-seed" min="1" max="99" value="${gs.seed}" oninput="gs.seed=parseInt(this.value)||1" style="flex:1">
+      <button class="btn" onclick="gs.seed=Math.floor(Math.random()*98)+1;document.getElementById('g-seed').value=gs.seed;toast('New seed: '+gs.seed,'success')">🎲</button>
+    </div>
+  </div>
+  <div class="alert alert-info mt12">
+    <span>💡</span>
+    <span>Change the seed number to get completely different questions on the same chapter. Use for creating Set A, Set B etc.</span>
+  </div>
+</div>
+</div>
+
+<div class="col2" style="grid-column:1/-1">
+<div class="card">
+  <div class="card-title"><span>📊 Total Marks</span></div>
+  <div class="marks-hero"><div class="big-num" id="g-marks-num">${gs.marks}</div><div class="lbl">Total Marks</div></div>
+  <div style="padding:0 10px">
+    <input type="range" id="g-slider" min="5" max="100" step="5" value="${gs.marks}" oninput="gsMarksChange(parseInt(this.value))">
+  </div>
+  <div class="preset-pills">
+    ${[10,15,20,25,40,50,60,80,100].map(m=>`<button class="pill ${gs.marks===m?'active':''}" onclick="gsMarksChange(${m})">${m}</button>`).join('')}
+  </div>
+</div>
+</div>
+
+<div style="grid-column:1/-1">
+<div class="card">
+  <div class="card-title">
+    <span>📋 Section-wise Question Configuration</span>
+    <span class="text-xs text-muted">Edit counts and marks per section</span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="sec-table">
+      <thead><tr><th>Section</th><th>Question Types</th><th>Count</th><th>Marks Each</th><th>Section Total</th><th>Category</th></tr></thead>
+      <tbody id="g-sec-tbody"></tbody>
+    </table>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px">
+    <div style="background:var(--gray50);border-radius:var(--r);padding:10px;text-align:center">
+      <div style="font-size:22px;font-weight:700;color:var(--navy)" id="gtc-m">0</div>
+      <div class="text-xs text-muted">Total Marks</div>
+    </div>
+    <div style="background:var(--gray50);border-radius:var(--r);padding:10px;text-align:center">
+      <div style="font-size:22px;font-weight:700;color:var(--navy)" id="gtc-q">0</div>
+      <div class="text-xs text-muted">Questions</div>
+    </div>
+    <div style="background:var(--gray50);border-radius:var(--r);padding:10px;text-align:center">
+      <div style="font-size:22px;font-weight:700;color:var(--navy)" id="gtc-o">0</div>
+      <div class="text-xs text-muted">Objective</div>
+    </div>
+    <div style="background:var(--gray50);border-radius:var(--r);padding:10px;text-align:center">
+      <div style="font-size:22px;font-weight:700;color:var(--navy)" id="gtc-s">0</div>
+      <div class="text-xs text-muted">Subjective</div>
+    </div>
+  </div>
+  <div id="g-warn"></div>
+</div>
+</div>
+
+<div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-bottom:10px">
+  <button class="btn" onclick="resetGenerator()">↺ Reset</button>
+  <button class="btn btn-amber" onclick="doGenerate(true)">🔀 Shuffle New Questions</button>
+  <button class="btn btn-navy" onclick="doGenerate(false)">✨ Generate Paper ↗</button>
+</div>
+`;
+  renderSecTable();
+  updateGenTotals();
+}
+
+function gsStdChange(v) {
+  STATE.genState.std=v; STATE.genState.sub=''; STATE.genState.chapter='all';
+  renderGenerator();
+}
+function gsSubChange(v) {
+  STATE.genState.sub=v; STATE.genState.chapter='all';
+  renderGenerator();
+}
+function gsMarksChange(v) {
+  STATE.genState.marks=v;
+  document.getElementById('g-marks-num').textContent=v;
+  document.getElementById('g-slider').value=v;
+  document.querySelectorAll('.pill').forEach(p=>p.classList.toggle('active',parseInt(p.textContent)===v));
+  buildSections(); renderSecTable(); updateGenTotals();
+}
+function buildSections() {
+  const m = STATE.genState.marks;
+  const keys = Object.keys(SEC_TMPL).map(Number).sort((a,b)=>a-b);
+  let best = keys[0];
+  for(const k of keys) if(k<=m) best=k;
+  let tmpl = JSON.parse(JSON.stringify(SEC_TMPL[best]));
+  const used = tmpl.reduce((s,x)=>s+x.m,0);
+  const diff = m-used;
+  if(diff!==0) {
+    const ls = [...tmpl].reverse().find(s=>!s.obj)||tmpl[tmpl.length-1];
+    ls.m+=diff; ls.cnt=Math.max(1,Math.ceil(ls.m/ls.pq));
+  }
+  STATE.genState.sections = tmpl;
+}
+function renderSecTable() {
+  const tb = document.getElementById('g-sec-tbody');
+  if(!tb) return;
+  tb.innerHTML = STATE.genState.sections.map((s,i)=>`<tr>
+    <td style="font-size:12px;font-weight:600;max-width:170px">${s.n}</td>
+    <td style="font-size:11px;color:var(--gray500)">${s.t}</td>
+    <td><input type="number" min="1" max="40" value="${s.cnt}" onchange="gSecUpd(${i},'cnt',this.value)"></td>
+    <td><input type="number" min="1" max="15" value="${s.pq}" onchange="gSecUpd(${i},'pq',this.value)"></td>
+    <td><span class="badge badge-blue" id="gst-${i}">${s.m}M</span></td>
+    <td><span class="badge ${s.obj?'badge-purple':'badge-gray'}">${s.obj?'Objective':'Subjective'}</span></td>
+  </tr>`).join('');
+  updateGenTotals();
+}
+function gSecUpd(i,k,v) {
+  STATE.genState.sections[i][k]=parseInt(v)||1;
+  STATE.genState.sections[i].m=STATE.genState.sections[i].cnt*STATE.genState.sections[i].pq;
+  const el=document.getElementById('gst-'+i); if(el) el.textContent=STATE.genState.sections[i].m+'M';
+  updateGenTotals();
+}
+function updateGenTotals() {
+  let tm=0,tq=0,to=0,ts=0;
+  STATE.genState.sections.forEach(s=>{tm+=s.m;tq+=s.cnt;if(s.obj)to+=s.cnt;else ts+=s.cnt;});
+  ['gtc-m','gtc-q','gtc-o','gtc-s'].forEach((id,idx)=>{const el=document.getElementById(id);if(el)el.textContent=[tm,tq,to,ts][idx];});
+  const w=document.getElementById('g-warn');
+  if(w) w.innerHTML=tm!==STATE.genState.marks?`<div class="alert alert-warn mt12">⚠️ Section totals = ${tm}M but target = ${STATE.genState.marks}M. Adjust section counts.</div>`:
+    `<div class="alert alert-success mt12">✅ Marks balanced – ${tm} marks total.</div>`;
+}
+function resetGenerator() {
+  STATE.genState={std:'',sub:'',chapter:'all',marks:20,sections:[],diff:'mixed',lang:'English',examName:'Unit Test I',duration:'1 Hour',date:'',medium:'English Medium',instructions:'',seed:1,sets:1};
+  renderGenerator();
+}
+
+async function doGenerate(shuffle) {
+  const gs = STATE.genState;
+  if(!gs.std||!gs.sub) { toast('Please select Standard and Subject first','error'); return; }
+  if(shuffle) { gs.seed=Math.floor(Math.random()*98)+1; }
+
+  const chap = gs.chapter&&gs.chapter!=='all' ? gs.chapter : 'Full Syllabus (All Chapters)';
+  const totalM = gs.sections.reduce((s,x)=>s+x.m,0);
+  const totalQ = gs.sections.reduce((s,x)=>s+x.cnt,0);
+  const secDesc = gs.sections.map((s,i)=>`  ${s.n}\n    Types: ${s.t}\n    ${s.cnt} questions × ${s.pq} mark${s.pq>1?'s':''} each = ${s.m} marks [${s.obj?'OBJECTIVE':'SUBJECTIVE'}]`).join('\n');
+  const bankQs = STATE.questions.filter(q=>q.std===gs.std&&q.sub===gs.sub&&(gs.chapter==='all'||q.chapter===gs.chapter));
+  const bankNote = bankQs.length>0?`\nQUESTION BANK REFERENCE (${bankQs.length} stored questions for this subject – you may include some of these):\n${bankQs.slice(0,5).map(q=>`- [${q.type}][${q.marks}M] ${q.qtext.substring(0,80)}`).join('\n')}`:'';
+  const watermark = STATE.settings.watermarkEnabled ? STATE.settings.watermarkText : '';
+
+  const prompt = `You are a senior Maharashtra SSC Board examination paper setter with 25+ years experience. Create a COMPLETE, PRINT-READY, STANDARD FORMAT question paper.
+
+${shuffle?`⚠️ SHUFFLE VARIATION SEED ${gs.seed}: Generate COMPLETELY DIFFERENT questions from any previous paper. Use different examples, different events, different numbers. Do NOT repeat questions.\n`:''}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PAPER SPECIFICATIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+School          : ${STATE.school}
+Academic Year   : ${STATE.year}
+Standard        : ${gs.std}th Standard     Subject : ${gs.sub}
+Medium          : ${gs.medium}             Language: ${gs.lang}
+Chapter / Unit  : ${chap}
+Exam            : ${gs.examName}
+Total Marks     : ${totalM}               Duration: ${gs.duration}
+Date            : ${gs.date||'___________'}
+Difficulty      : ${gs.diff}
+${gs.instructions?'Special Instructions: '+gs.instructions:''}
+${watermark?'WATERMARK: Print "'+watermark+'" as diagonal watermark on every page':''}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MANDATORY SECTION STRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${secDesc}
+Total Questions: ${totalQ} | Total Marks: ${totalM}
+${bankNote}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FORMATTING RULES (STRICTLY FOLLOW)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. START with bordered HEADER box:
+   ┌─────────────────────────────────────────────────────────────┐
+   │  [SCHOOL NAME IN CAPS]                                      │
+   │  Academic Year: [YEAR] | ${gs.examName}                     │
+   │  Subject: [SUB] | Standard: [STD] | Medium: [MED]          │
+   │  Total Marks: [M] | Duration: [DUR] | Date: [DATE]         │
+   └─────────────────────────────────────────────────────────────┘
+   Then: Name: _________________________ Roll No: ______ Div: ____
+
+2. GENERAL INSTRUCTIONS: 5-7 numbered rules (all questions compulsory unless stated, marks in brackets, etc.)
+
+3. Each SECTION heading in CAPS with marks and instructions
+
+4. OBJECTIVE section must include ALL of these sub-types:
+   (A) MCQ: 4 options labeled A) B) C) D) – one per line
+   (B) Fill in the Blanks: use __________ 
+   (C) True or False: complete statements
+   (D) Match the Column: Column A (numbered) | Column B (lettered) – min 5 pairs
+
+5. Each subjective question: number it, show marks in [xM] at right
+
+6. Long answer questions: include an OR option
+
+7. Include diagram/map question where subject-appropriate
+
+8. All questions from ${chap} only – accurate and age-appropriate for Std ${gs.std}
+
+9. End paper with: ∴∴∴  END OF QUESTION PAPER  ∴∴∴
+   Then: Paper Code: SSC-${gs.std}-${gs.sub.substring(0,3).toUpperCase()}-${gs.seed}-${Date.now().toString().slice(-4)}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+AFTER THE PAPER – INCLUDE:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+═══════════ TEACHER'S COPY – ANSWER KEY & MARKING SCHEME ═══════════
+For EVERY question:
+- MCQ: Correct option + one-line reason
+- Fill blanks: Exact word/phrase
+- True/False: T or F + justification
+- Match: All correct pairs
+- Short answers: Key points (1 mark each), 2-3 sentences
+- Long answers: Point-wise scheme with marks per point
+- Note any common mistakes
+
+Generate the COMPLETE paper now. Do not truncate:`;
+
+  // Show generating overlay on papers view
+  nav('papers');
+  document.getElementById('content').innerHTML = `
+    <div class="card" style="margin-bottom:20px">
+      <div class="loading">
+        <div class="spinner"></div>
+        <div class="loading-msg" id="gen-msg">✨ Generating ${gs.examName} – ${gs.sub} Std ${gs.std}...</div>
+        <div class="text-muted text-sm mt12">This may take 15–30 seconds. Please wait.</div>
+      </div>
+    </div>`;
+
+  try {
+    const msgs = ['Crafting question paper structure...','Writing objective questions...','Composing short answer questions...','Writing long answer questions...','Adding answer key...','Finalising paper...'];
+    let mi=0; const miv=setInterval(()=>{ const el=document.getElementById('gen-msg'); if(el) el.textContent='✨ '+msgs[mi%msgs.length]; mi++; },2500);
+
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST', headers:{'Content-Type':'application/json','x-api-key':getApiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:5000,messages:[{role:'user',content:prompt}]})
+    });
+    clearInterval(miv);
+    const data = await res.json();
+    if(data.error) throw new Error(data.error.message);
+    const text = (data.content||[]).map(b=>b.text||'').join('');
+    // Extract answer key
+    const sepIdx = text.indexOf("TEACHER'S COPY");
+    const paperText = sepIdx>-1 ? text.substring(0,sepIdx).trim() : text;
+    const answerText = sepIdx>-1 ? text.substring(sepIdx).trim() : '';
+    // Generate blueprint
+    const blueprint = generateBlueprint(gs, totalM, totalQ);
+
+    const paper = {
+      id: Date.now().toString(),
+      std:gs.std, sub:gs.sub, chapter:chap, examName:gs.examName,
+      marks:totalM, diff:gs.diff, seed:gs.seed, sets:gs.sets,
+      lang:gs.lang, medium:gs.medium, duration:gs.duration,
+      date:gs.date, school:STATE.school, year:STATE.year,
+      sections:JSON.parse(JSON.stringify(gs.sections)),
+      createdAt:new Date().toISOString(), dateLabel:new Date().toLocaleDateString('en-IN'),
+      content:paperText, answer:answerText, blueprint,
+      locked:false, lockUntil:null,
+      printCount:0, exportCount:0,
+      watermark: STATE.settings.watermarkEnabled ? STATE.settings.watermarkText : '',
+      paperCode:`SSC-${gs.std}-${gs.sub.substring(0,3).toUpperCase()}-${gs.seed}-${Date.now().toString().slice(-4)}`
+    };
+    STATE.papers.unshift(paper);
+    if(STATE.papers.length>100) STATE.papers.pop();
+    persist(); updateBadges();
+    addAudit('paper_generate',`Generated: ${gs.examName} ${gs.sub} Std${gs.std} ${totalM}M`,'info');
+    toast('Paper generated and saved!','success');
+    viewPaper(paper.id);
+  } catch(e) {
+    toast('Error: '+e.message,'error');
+    renderPapers();
+  }
+}
+
+function generateBlueprint(gs, totalM, totalQ) {
+  const secs = gs.sections;
+  return `PAPER BLUEPRINT
+═══════════════════════════════════════════════════════
+School    : ${STATE.school}
+Exam      : ${gs.examName}
+Standard  : ${gs.std}   Subject : ${gs.sub}
+Chapter   : ${gs.chapter==='all'?'Full Syllabus':gs.chapter}
+Marks     : ${totalM}   Duration: ${gs.duration}   Questions: ${totalQ}
+Difficulty: ${gs.diff}  Language: ${gs.lang}
+═══════════════════════════════════════════════════════
+
+SECTION-WISE BREAKUP:
+${'─'.repeat(70)}
+${'Section'.padEnd(35)} ${'Count'.padEnd(8)} ${'Marks Each'.padEnd(12)} ${'Total'}
+${'─'.repeat(70)}
+${secs.map(s=>`${s.n.padEnd(35)} ${String(s.cnt).padEnd(8)} ${String(s.pq+'M').padEnd(12)} ${s.m}M`).join('\n')}
+${'─'.repeat(70)}
+${'TOTAL'.padEnd(35)} ${String(totalQ).padEnd(8)} ${''.padEnd(12)} ${totalM}M
+${'─'.repeat(70)}
+
+OBJECTIVE vs SUBJECTIVE:
+  Objective questions : ${secs.filter(s=>s.obj).reduce((a,s)=>a+s.cnt,0)} questions, ${secs.filter(s=>s.obj).reduce((a,s)=>a+s.m,0)} marks
+  Subjective questions: ${secs.filter(s=>!s.obj).reduce((a,s)=>a+s.cnt,0)} questions, ${secs.filter(s=>!s.obj).reduce((a,s)=>a+s.m,0)} marks
+
+Generated: ${new Date().toLocaleString('en-IN')}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  PAPER ARCHIVE  ████████
+// ═══════════════════════════════════════════════════════════════
+function renderPapers() {
+  const ta = document.getElementById('topbar-actions');
+  ta.innerHTML = `<button class="btn btn-navy" onclick="nav('generator')">✨ New Paper</button>`;
+  const c = document.getElementById('content');
+  const fSearch = window._pf_search||'';
+  const fStd = window._pf_std||'';
+  const fSub = window._pf_sub||'';
+
+  let filtered = STATE.papers.filter(p=>{
+    if(fStd && p.std!==fStd) return false;
+    if(fSub && !p.sub.toLowerCase().includes(fSub.toLowerCase())) return false;
+    if(fSearch && !(p.examName+p.sub+p.chapter).toLowerCase().includes(fSearch.toLowerCase())) return false;
+    return true;
+  });
+
+  if(STATE.papers.length===0) {
+    c.innerHTML = `<div class="card text-center" style="padding:60px 20px">
+      <div style="font-size:48px;margin-bottom:12px">📂</div>
+      <div style="font-size:16px;font-weight:600;color:var(--gray600);margin-bottom:8px">No Papers Generated Yet</div>
+      <div class="text-muted mb16">Go to Paper Generator to create your first question paper.</div>
+      <button class="btn btn-navy" onclick="nav('generator')">✨ Generate First Paper</button>
+    </div>`; return;
+  }
+
+  c.innerHTML = `
+<div class="card mb16">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+    <input type="text" placeholder="🔍 Search papers..." value="${fSearch}" oninput="window._pf_search=this.value;renderPapers()" style="flex:1;min-width:180px;padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+    <select onchange="window._pf_std=this.value;renderPapers()" style="padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+      <option value="">All Standards</option>
+      ${['1','2','3','4','5','6','7','8','9','10'].map(s=>`<option value="${s}" ${fStd===s?'selected':''}>Std ${s}</option>`).join('')}
+    </select>
+    <select onchange="window._pf_sub=this.value;renderPapers()" style="padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+      <option value="">All Subjects</option>
+      ${[...new Set(STATE.papers.map(p=>p.sub))].map(s=>`<option value="${s}" ${fSub===s?'selected':''}>${s}</option>`).join('')}
+    </select>
+    <span class="badge badge-blue">${filtered.length} / ${STATE.papers.length} papers</span>
+  </div>
+</div>
+${filtered.map(p=>`
+<div class="card mb12" style="border-left:4px solid ${p.locked?'var(--red)':'var(--blue)'}">
+  <div class="flex-between mb12">
+    <div>
+      <div style="font-size:14px;font-weight:700;color:var(--gray900)">${p.examName}</div>
+      <div class="flex gap6 mt8 flex-wrap">
+        <span class="badge badge-navy">Std ${p.std}</span>
+        <span class="badge badge-blue">${p.sub}</span>
+        <span class="badge badge-gray">📘 ${p.chapter.length>30?p.chapter.substring(0,30)+'...':p.chapter}</span>
+        <span class="badge badge-purple">${p.marks}M · ${p.duration}</span>
+        <span class="badge badge-gray">${p.lang}</span>
+        ${p.locked?`<span class="badge badge-red">🔒 LOCKED${p.lockUntil?' until '+new Date(p.lockUntil).toLocaleDateString('en-IN'):''}</span>`:'<span class="badge badge-green">✓ Available</span>'}
+      </div>
+    </div>
+    <div class="text-right">
+      <div class="text-xs text-muted">${p.dateLabel}</div>
+      <div class="text-xs text-muted mt8">Code: ${p.paperCode||'—'}</div>
+      <div class="text-xs text-muted">🖨 Printed: ${p.printCount||0}x</div>
+    </div>
+  </div>
+  <div class="flex gap6 flex-wrap">
+    <button class="btn btn-sm btn-navy" onclick="viewPaper('${p.id}')">👁 View Paper</button>
+    <button class="btn btn-sm btn-green" onclick="printPaper('${p.id}','paper')">🖨 Print Paper</button>
+    <button class="btn btn-sm btn-orange" onclick="printPaper('${p.id}','answers')">🖨 Print Answers</button>
+    <button class="btn btn-sm btn-purple" onclick="printPaper('${p.id}','blueprint')">📊 Blueprint</button>
+    <button class="btn btn-sm btn-amber" onclick="regenFromPaper('${p.id}')">🔀 Reshuffle</button>
+    <button class="btn btn-sm ${p.locked?'':'btn-red'}" onclick="toggleLock('${p.id}')">${p.locked?'🔓 Unlock':'🔒 Lock'}</button>
+    <button class="btn btn-sm" onclick="deletePaper('${p.id}')">🗑</button>
+  </div>
+</div>`).join('')}`;
+}
+
+function viewPaper(id) {
+  const p = STATE.papers.find(x=>x.id===id);
+  if(!p) return;
+  if(p.locked && p.lockUntil && new Date(p.lockUntil) > new Date()) {
+    toast(`Paper locked until ${new Date(p.lockUntil).toLocaleString('en-IN')}`,'error'); return;
+  }
+  document.getElementById('vp-title').textContent = `${p.examName} – ${p.sub} Std ${p.std}`;
+  // Q paper
+  document.getElementById('vp-q-content').innerHTML = `
+    <div class="paper-preview" id="vp-paper-text">
+      ${STATE.settings.watermarkEnabled&&p.watermark?`<div class="paper-watermark"><span>${p.watermark}</span></div>`:''}
+      ${escHtml(p.content||'Paper content not available')}
+    </div>`;
+  // Answer key
+  document.getElementById('vp-a-content').innerHTML = p.answer ?
+    `<div class="paper-preview">${escHtml(p.answer)}</div>` :
+    `<div class="text-center" style="padding:40px"><div class="loading-msg">No answer key stored for this paper.</div></div>`;
+  // Blueprint
+  document.getElementById('vp-bp-content').innerHTML = p.blueprint ?
+    `<div class="paper-preview">${escHtml(p.blueprint)}</div>` :
+    `<div class="text-center" style="padding:40px">No blueprint available.</div>`;
+  vpTab('q');
+  // Track view
+  p.printCount = (p.printCount||0); // don't count views as prints
+  addAudit('paper_view',`Viewed: ${p.examName} ${p.sub} Std${p.std}`,'info');
+  openModal('modal-view-paper');
+}
+
+function vpTab(t) {
+  ['q','a','bp'].forEach(id=>{ document.getElementById('vp-tab-'+id).classList.toggle('active',id===t); document.getElementById('vp-'+id+'-content').classList.toggle('hidden',id!==t); });
+}
+
+function printContent(type) {
+  const id = document.getElementById('vp-title').textContent;
+  const p = STATE.papers.find(x=>`${x.examName} – ${x.sub} Std ${x.std}`===id) || STATE.papers[0];
+  if(!p) return;
+  const content = type==='paper' ? p.content : type==='answers' ? p.answer : p.blueprint;
+  if(!content) { toast('Content not available','error'); return; }
+  p.printCount=(p.printCount||0)+1; persist();
+  addAudit('paper_print',`Printed ${type}: ${p.examName} Std${p.std} (count:${p.printCount})`,'info');
+  openPrintWindow(content, type==='paper'?`${p.examName} – Question Paper`:`${p.examName} – ${type==='answers'?'Answer Key':'Blueprint'}`, p.watermark, type==='paper');
+}
+
+function printPaper(id, type) {
+  const p = STATE.papers.find(x=>x.id===id);
+  if(!p) return;
+  if(p.locked && p.lockUntil && new Date(p.lockUntil)>new Date()) { toast('Paper is locked','error'); return; }
+  const content = type==='paper'?p.content:type==='answers'?p.answer:p.blueprint;
+  if(!content) { toast('Content not available','error'); return; }
+  p.printCount=(p.printCount||0)+1; persist();
+  addAudit('paper_print',`Printed ${type}: ${p.examName} Std${p.std} (count:${p.printCount})`,'info');
+  openPrintWindow(content, `${p.examName} – ${type==='paper'?'Question Paper':type==='answers'?'Answer Key':'Blueprint'}`, p.watermark, type==='paper');
+  if(STATE.currentView==='papers') renderPapers();
+}
+
+function openPrintWindow(content, title, watermark, showWm) {
+  const win = window.open('','_blank','width=950,height=800');
+  win.document.write(`<!DOCTYPE html><html><head><title>${title}</title><meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Times New Roman',Times,serif;font-size:12pt;line-height:1.85;background:#fff;color:#000}
+.wrap{padding:15mm 20mm 15mm;max-width:210mm;margin:0 auto;position:relative}
+pre{white-space:pre-wrap;font-family:'Times New Roman',Times,serif;font-size:12pt;line-height:1.9}
+.wm{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-35deg);font-size:90px;font-weight:900;color:rgba(200,0,0,.05);pointer-events:none;z-index:0;white-space:nowrap;user-select:none}
+.controls{background:#f5f5f5;padding:10px;text-align:center;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;border-bottom:1px solid #ddd}
+.controls button{padding:8px 18px;border-radius:4px;cursor:pointer;font-size:13px;border:1px solid #ccc}
+.controls .pbtn{background:#0f2540;color:#fff;border-color:#0f2540}
+.footer{text-align:center;font-size:9pt;color:#999;border-top:1px solid #eee;padding-top:8px;margin-top:20px}
+@page{size:A4;margin:15mm 20mm}
+@media print{.controls{display:none!important}.wrap{padding:0}}
+</style></head><body>
+<div class="controls">
+  <button class="pbtn" onclick="window.print()">🖨️ Print / Save PDF</button>
+  <button onclick="window.close()">✕ Close</button>
+  <span style="line-height:34px;font-size:12px;color:#666">${title}</span>
+</div>
+<div class="wrap">
+  ${showWm&&watermark?`<div class="wm">${watermark}</div>`:''}
+  <pre>${content.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>
+  <div class="footer">Generated by SSC Exam Paper Manager · Maharashtra State Board · ${new Date().toLocaleDateString('en-IN')}</div>
+</div></body></html>`);
+  win.document.close();
+  setTimeout(()=>win.focus(),400);
+}
+
+function copyContent() {
+  const title = document.getElementById('vp-title').textContent;
+  const p = STATE.papers.find(x=>`${x.examName} – ${x.sub} Std ${x.std}`===title)||STATE.papers[0];
+  if(!p) return;
+  const activeTab = document.querySelector('.tab.active')?.textContent?.includes('Answer')?'answer':'content';
+  navigator.clipboard.writeText(p[activeTab]||p.content||'').then(()=>toast('Copied to clipboard','success')).catch(()=>toast('Copy failed','error'));
+}
+
+function regenFromPaper(id) {
+  const p = STATE.papers.find(x=>x.id===id);
+  if(!p) return;
+  const gs = STATE.genState;
+  gs.std=p.std; gs.sub=p.sub; gs.chapter=p.chapter==='Full Syllabus (All Chapters)'?'all':p.chapter;
+  gs.examName=p.examName; gs.marks=p.marks; gs.diff=p.diff;
+  gs.sections = JSON.parse(JSON.stringify(p.sections||[]));
+  gs.lang=p.lang; gs.medium=p.medium; gs.duration=p.duration;
+  doGenerate(true);
+}
+
+function toggleLock(id) {
+  const p = STATE.papers.find(x=>x.id===id);
+  if(!p) return;
+  if(p.locked) {
+    p.locked=false; p.lockUntil=null;
+    toast('Paper unlocked','success'); addAudit('paper_unlock',`Unlocked: ${p.examName}`,'warn');
+  } else {
+    const until = prompt('Lock until date/time (leave blank for indefinite lock):\nFormat: YYYY-MM-DDTHH:MM e.g. 2025-12-15T10:00');
+    p.locked=true; p.lockUntil=until&&until.trim()?new Date(until).toISOString():null;
+    toast('Paper locked','success'); addAudit('paper_lock',`Locked: ${p.examName} until ${p.lockUntil||'indefinitely'}`,'warn');
+  }
+  persist(); renderPapers();
+}
+
+function deletePaper(id) {
+  const p = STATE.papers.find(x=>x.id===id);
+  confirmDelete(`Delete paper: "${p?.examName}"?`, ()=>{
+    STATE.papers=STATE.papers.filter(x=>x.id!==id);
+    persist(); updateBadges(); renderPapers();
+    toast('Paper deleted','warn'); addAudit('paper_delete',`Deleted: ${p?.examName}`,'warn');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  EXAM TIMETABLE  ████████
+// ═══════════════════════════════════════════════════════════════
+function renderTimetable() {
+  const ta = document.getElementById('topbar-actions');
+  ta.innerHTML = `<button class="btn btn-navy" onclick="openAddTT()">➕ Add Exam</button><button class="btn btn-green" onclick="printTimetable()">🖨 Print Timetable</button>`;
+  const c = document.getElementById('content');
+  const sorted = [...STATE.timetable].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const today = new Date().toDateString();
+
+  if(sorted.length===0) {
+    c.innerHTML = `<div class="card text-center" style="padding:60px 20px">
+      <div style="font-size:48px;margin-bottom:12px">📅</div>
+      <div style="font-size:16px;font-weight:600;color:var(--gray600);margin-bottom:8px">No Exams Scheduled</div>
+      <div class="text-muted mb16">Add exams to the timetable to track schedules and upcoming tests.</div>
+      <button class="btn btn-navy" onclick="openAddTT()">➕ Schedule First Exam</button>
+    </div>`; return;
+  }
+
+  const upcoming = sorted.filter(t=>t.date&&new Date(t.date)>=new Date(today));
+  const past = sorted.filter(t=>t.date&&new Date(t.date)<new Date(today));
+
+  c.innerHTML = `
+${upcoming.length>0?`<div class="card mb16">
+  <div class="card-title"><span>📅 Upcoming Exams (${upcoming.length})</span></div>
+  ${upcoming.map(t=>`
+    <div class="tt-row" style="background:${new Date(t.date).toDateString()===today?'var(--blue-lt)':''}">
+      <div class="tt-date">${new Date(t.date).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div>
+      <div class="tt-time">${t.time}</div>
+      <div class="tt-sub"><div style="font-weight:600">${t.name}</div><div class="text-xs text-muted">${t.sub}${t.std?' · Std '+t.std:''}</div></div>
+      <div class="tt-marks"><span class="badge badge-blue">${t.marks}M</span></div>
+      <div class="tt-dur text-muted text-xs">${t.duration}</div>
+      <div class="td-actions">
+        ${t.room?`<span class="badge badge-gray">🏫 ${t.room}</span>`:''}
+        <button class="btn btn-xs" onclick="editTT('${t.id}')">✏</button>
+        <button class="btn btn-xs btn-red" onclick="deleteTT('${t.id}')">🗑</button>
+      </div>
+    </div>`).join('')}
+</div>`:''}
+${past.length>0?`<div class="card">
+  <div class="card-title"><span>✓ Past Exams (${past.length})</span></div>
+  ${past.reverse().map(t=>`
+    <div class="tt-row" style="opacity:.7">
+      <div class="tt-date">${new Date(t.date).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div>
+      <div class="tt-time">${t.time}</div>
+      <div class="tt-sub"><div style="font-weight:500">${t.name}</div><div class="text-xs text-muted">${t.sub}${t.std?' · Std '+t.std:''}</div></div>
+      <div class="tt-marks"><span class="badge badge-gray">${t.marks}M</span></div>
+      <div class="tt-dur text-muted text-xs">${t.duration}</div>
+      <div class="td-actions">
+        <button class="btn btn-xs" onclick="editTT('${t.id}')">✏</button>
+        <button class="btn btn-xs btn-red" onclick="deleteTT('${t.id}')">🗑</button>
+      </div>
+    </div>`).join('')}
+</div>`:''}`;
+}
+
+function openAddTT() {
+  STATE.editingTT=null;
+  document.getElementById('ttmodal-title').textContent='Add Exam to Timetable';
+  ['tt-name','tt-sub','tt-room','tt-inv','tt-inst'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('tt-std').value='';
+  document.getElementById('tt-date').value='';
+  document.getElementById('tt-time').value='10:00';
+  document.getElementById('tt-marks').value='20';
+  document.getElementById('tt-dur').value='1 Hour';
+  openModal('modal-tt');
+}
+
+function editTT(id) {
+  const t = STATE.timetable.find(x=>x.id===id);
+  if(!t) return;
+  STATE.editingTT=id;
+  document.getElementById('ttmodal-title').textContent='Edit Timetable Entry';
+  document.getElementById('tt-name').value=t.name;
+  document.getElementById('tt-std').value=t.std||'';
+  document.getElementById('tt-sub').value=t.sub;
+  document.getElementById('tt-date').value=t.date;
+  document.getElementById('tt-time').value=t.time;
+  document.getElementById('tt-dur').value=t.duration;
+  document.getElementById('tt-marks').value=t.marks;
+  document.getElementById('tt-room').value=t.room||'';
+  document.getElementById('tt-inv').value=t.inv||'';
+  document.getElementById('tt-inst').value=t.inst||'';
+  openModal('modal-tt');
+}
+
+function saveTTEntry() {
+  const name=document.getElementById('tt-name').value.trim();
+  const sub=document.getElementById('tt-sub').value.trim();
+  const date=document.getElementById('tt-date').value;
+  if(!name||!sub||!date) { toast('Name, Subject and Date are required','error'); return; }
+  const entry = {
+    id: STATE.editingTT||Date.now().toString(),
+    name, sub, std:document.getElementById('tt-std').value,
+    date, time:document.getElementById('tt-time').value,
+    duration:document.getElementById('tt-dur').value,
+    marks:parseInt(document.getElementById('tt-marks').value)||20,
+    room:document.getElementById('tt-room').value.trim(),
+    inv:document.getElementById('tt-inv').value.trim(),
+    inst:document.getElementById('tt-inst').value.trim(),
+    addedOn:new Date().toISOString()
+  };
+  if(STATE.editingTT) { const idx=STATE.timetable.findIndex(x=>x.id===STATE.editingTT); if(idx>-1) STATE.timetable[idx]=entry; toast('Updated','success'); }
+  else { STATE.timetable.push(entry); toast('Exam added to timetable','success'); }
+  persist(); closeModal('modal-tt'); renderTimetable();
+  addAudit('timetable_add',`Scheduled: ${name} ${sub} on ${date}`,'info');
+}
+
+function deleteTT(id) {
+  const t=STATE.timetable.find(x=>x.id===id);
+  confirmDelete(`Remove "${t?.name}" from timetable?`,()=>{
+    STATE.timetable=STATE.timetable.filter(x=>x.id!==id); persist(); renderTimetable(); toast('Removed','warn');
+  });
+}
+
+function printTimetable() {
+  const sorted=[...STATE.timetable].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  let txt=`EXAMINATION TIMETABLE\n${'═'.repeat(80)}\nSchool: ${STATE.school}    Academic Year: ${STATE.year}\n${'═'.repeat(80)}\n\n`;
+  txt+=`${'Date'.padEnd(18)}${'Time'.padEnd(10)}${'Exam / Subject'.padEnd(35)}${'Marks'.padEnd(8)}${'Duration'.padEnd(12)}${'Room'}\n`;
+  txt+='─'.repeat(90)+'\n';
+  sorted.forEach(t=>{ txt+=`${new Date(t.date).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}).padEnd(18)}${t.time.padEnd(10)}${(t.name+' – '+t.sub+(t.std?' Std '+t.std:'')).padEnd(35)}${String(t.marks+'M').padEnd(8)}${t.duration.padEnd(12)}${t.room||'—'}\n`; });
+  txt+='\n'+'─'.repeat(90)+'\n\nInstructions:\n1. Students must bring their Hall Ticket on all exam days.\n2. Report 15 minutes before the exam starts.\n3. Electronic devices are not permitted.\n\nPrincipal\'s Signature: ____________________    Date: __________';
+  openPrintWindow(txt,'Examination Timetable','',false);
+  addAudit('timetable_print','Printed full examination timetable','info');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  PAPER SECURITY  ████████
+// ═══════════════════════════════════════════════════════════════
+function renderSecurity() {
+  const ta = document.getElementById('topbar-actions');
+  ta.innerHTML = `<button class="btn btn-sm" onclick="clearAuditLog()">🗑 Clear Log</button>`;
+  const c = document.getElementById('content');
+  const warns = STATE.auditLog.filter(a=>a.level==='warn'||a.level==='danger');
+
+  c.innerHTML = `
+<div class="grid2 mb16">
+  <div class="card">
+    <div class="card-title"><span>🔒 Paper Lock Settings</span></div>
+    <div class="fg">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+        <input type="checkbox" id="s-watermark" ${STATE.settings.watermarkEnabled?'checked':''} onchange="STATE.settings.watermarkEnabled=this.checked;persist()">
+        Enable Watermark on all papers
+      </label>
+    </div>
+    <div class="fg"><label>Watermark Text</label>
+      <input type="text" id="s-wmtext" value="${STATE.settings.watermarkText}" oninput="STATE.settings.watermarkText=this.value;persist()">
+    </div>
+    <div class="fg">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+        <input type="checkbox" id="s-print" ${STATE.settings.printTracking?'checked':''} onchange="STATE.settings.printTracking=this.checked;persist()">
+        Track print count for each paper
+      </label>
+    </div>
+    <div class="fg">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+        <input type="checkbox" id="s-auto" ${STATE.settings.autoBackup?'checked':''} onchange="STATE.settings.autoBackup=this.checked;persist()">
+        Auto backup on every change
+      </label>
+    </div>
+    <div class="alert alert-warn mt12"><span>⚠️</span><span>Lock papers before distributing. Locked papers cannot be viewed/printed until unlocked or unlock date passes.</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📊 Security Overview</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="background:var(--gray50);border-radius:var(--r);padding:10px;text-align:center">
+        <div style="font-size:22px;font-weight:700;color:var(--navy)">${STATE.papers.filter(p=>p.locked).length}</div>
+        <div class="text-xs text-muted">Locked Papers</div>
+      </div>
+      <div style="background:var(--gray50);border-radius:var(--r);padding:10px;text-align:center">
+        <div style="font-size:22px;font-weight:700;color:var(--navy)">${STATE.papers.reduce((a,p)=>a+(p.printCount||0),0)}</div>
+        <div class="text-xs text-muted">Total Prints</div>
+      </div>
+      <div style="background:var(--gray50);border-radius:var(--r);padding:10px;text-align:center">
+        <div style="font-size:22px;font-weight:700;color:var(--red)">${warns.length}</div>
+        <div class="text-xs text-muted">Security Events</div>
+      </div>
+      <div style="background:var(--gray50);border-radius:var(--r);padding:10px;text-align:center">
+        <div style="font-size:22px;font-weight:700;color:var(--navy)">${STATE.auditLog.length}</div>
+        <div class="text-xs text-muted">Total Log Entries</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title"><span>🖨 Print Count Tracker</span></div>
+  ${STATE.papers.length===0?'<div class="text-muted text-sm">No papers generated yet.</div>':
+  `<table class="sec-table">
+    <thead><tr><th>Paper</th><th>Subject</th><th>Std</th><th>Marks</th><th>Code</th><th>Prints</th><th>Status</th></tr></thead>
+    <tbody>${STATE.papers.map(p=>`<tr>
+      <td style="font-weight:600">${p.examName}</td>
+      <td>${p.sub}</td><td>${p.std}</td><td>${p.marks}M</td>
+      <td class="text-xs text-muted">${p.paperCode||'—'}</td>
+      <td><span class="badge ${(p.printCount||0)>5?'badge-amber':'badge-blue'}">${p.printCount||0}x</span></td>
+      <td><span class="badge ${p.locked?'badge-red':'badge-green'}">${p.locked?'🔒 Locked':'✓ Open'}</span></td>
+    </tr>`).join('')}</tbody>
+  </table>`}
+</div>
+
+<div class="card mt16">
+  <div class="card-title"><span>📋 Audit Log (Recent ${Math.min(STATE.auditLog.length,50)} entries)</span></div>
+  ${STATE.auditLog.length===0?'<div class="text-muted text-sm">No activity recorded yet.</div>':
+  STATE.auditLog.slice(0,50).map(a=>`
+    <div class="audit-row">
+      <div class="audit-dot ${a.level==='warn'?'warn':a.level==='danger'?'danger':''}"></div>
+      <div style="flex:1">
+        <span class="fw6">${a.action}</span> — ${a.detail}
+        <div class="text-xs text-muted mt8">${a.time} · ${a.user}</div>
+      </div>
+    </div>`).join('')}
+</div>`;
+}
+
+function clearAuditLog() {
+  confirmDelete('Clear all audit log entries?',()=>{
+    STATE.auditLog=[]; persist(); renderSecurity(); toast('Audit log cleared','warn');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  SCHOOL SETUP  ████████
+// ═══════════════════════════════════════════════════════════════
+function renderSetup() {
+  const c = document.getElementById('content');
+  const userEmail = STATE.fbUser ? STATE.fbUser.email : 'Not signed in';
+  c.innerHTML = `
+<div class="grid2">
+  <div class="card">
+    <div class="card-title"><span>🏫 School Information</span></div>
+    <div class="fg"><label>School Name</label><input type="text" id="s-school" value="${STATE.school}" oninput="STATE.school=this.value"></div>
+    <div class="fg"><label>Academic Year</label><input type="text" id="s-year" value="${STATE.year}" oninput="STATE.year=this.value"></div>
+    <div class="fg"><label>School Address (optional)</label><textarea id="s-addr" rows="2" placeholder="Full address...">${localStorage.getItem('ssc_addr')||''}</textarea></div>
+    <div class="fg"><label>Principal Name (optional)</label><input type="text" id="s-principal" value="${localStorage.getItem('ssc_principal')||''}" placeholder="For timetable footer"></div>
+    <button class="btn btn-navy mt12" onclick="saveSetup()">💾 Save School Info</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🔐 Firebase Account</span></div>
+    <div class="alert alert-info mb12"><span>ℹ️</span><span>Signed in as <strong>${userEmail}</strong> via Firebase Authentication.</span></div>
+    <div class="fg"><label>Current Password (to verify)</label><input type="password" id="s-oldpass" placeholder="Enter current password"></div>
+    <div class="fg"><label>New Password</label><input type="password" id="s-newpass" placeholder="New password (min 6 chars)"></div>
+    <div class="fg"><label>Confirm New Password</label><input type="password" id="s-confpass" placeholder="Repeat new password"></div>
+    <button class="btn btn-red mt12" onclick="changePassword()">🔑 Change Password</button>
+  </div>
+</div>
+
+<div class="card mt16">
+  <div class="card-title"><span>📋 App Preferences</span></div>
+  <div class="grid2">
+    <div>
+      <div class="fg">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+          <input type="checkbox" ${STATE.settings.watermarkEnabled?'checked':''} onchange="STATE.settings.watermarkEnabled=this.checked;persist()">
+          Add watermark to all generated papers
+        </label>
+      </div>
+      <div class="fg">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+          <input type="checkbox" ${STATE.settings.printTracking?'checked':''} onchange="STATE.settings.printTracking=this.checked;persist()">
+          Track print count for security audit
+        </label>
+      </div>
+    </div>
+    <div>
+      <div class="fg"><label>Default Watermark Text</label>
+        <input type="text" value="${STATE.settings.watermarkText}" oninput="STATE.settings.watermarkText=this.value;persist()">
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+function saveSetup() {
+  STATE.school = document.getElementById('s-school').value.trim()||STATE.school;
+  STATE.year = document.getElementById('s-year').value.trim()||STATE.year;
+  localStorage.setItem('ssc_addr', document.getElementById('s-addr').value);
+  localStorage.setItem('ssc_principal', document.getElementById('s-principal').value);
+  persist(); toast('School info saved','success');
+  addAudit('setup_change','Updated school information','info');
+}
+
+function changePassword() {
+  const oldp = document.getElementById('s-oldpass').value;
+  const newp = document.getElementById('s-newpass').value;
+  const conf = document.getElementById('s-confpass').value;
+  if(!oldp||!newp) { toast('All fields required','error'); return; }
+  if(newp.length<6) { toast('New password must be at least 6 characters','error'); return; }
+  if(newp!==conf) { toast('Passwords do not match','error'); return; }
+  if(!STATE.auth||!STATE.fbUser) { toast('Not connected to Firebase','error'); return; }
+
+  // Re-authenticate then change password
+  const credential = firebase.auth.EmailAuthProvider.credential(STATE.fbUser.email, oldp);
+  STATE.fbUser.reauthenticateWithCredential(credential)
+    .then(() => STATE.fbUser.updatePassword(newp))
+    .then(() => {
+      toast('Password changed successfully!','success');
+      addAudit('password_change','Password changed via Firebase Auth','warn');
+      document.getElementById('s-oldpass').value='';
+      document.getElementById('s-newpass').value='';
+      document.getElementById('s-confpass').value='';
+    })
+    .catch(err => {
+      const msgs = {
+        'auth/wrong-password':'Current password is incorrect',
+        'auth/weak-password':'New password is too weak',
+        'auth/requires-recent-login':'Please logout and login again first'
+      };
+      toast(msgs[err.code]||err.message,'error');
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  BACKUP & RESTORE  ████████
+// ═══════════════════════════════════════════════════════════════
+function renderBackup() {
+  const backupData = {
+    version:'1.0', created:new Date().toISOString(),
+    school:STATE.school, year:STATE.year,
+    questions:STATE.questions, papers:STATE.papers,
+    timetable:STATE.timetable, settings:STATE.settings
+  };
+  const size = (JSON.stringify(backupData).length/1024).toFixed(1);
+  const c = document.getElementById('content');
+  c.innerHTML = `
+<div class="grid2">
+  <div class="card">
+    <div class="card-title"><span>💾 Download Backup</span></div>
+    <div class="alert alert-info mb16"><span>ℹ️</span><span>Backup includes all questions, papers, timetable and settings. Store in a safe location.</span></div>
+    <div style="background:var(--gray50);border-radius:var(--r);padding:12px;margin-bottom:14px;font-size:13px">
+      <div class="flex-between mb12"><span class="text-muted">Questions in bank</span><strong>${STATE.questions.length}</strong></div>
+      <div class="flex-between mb12"><span class="text-muted">Papers in archive</span><strong>${STATE.papers.length}</strong></div>
+      <div class="flex-between mb12"><span class="text-muted">Timetable entries</span><strong>${STATE.timetable.length}</strong></div>
+      <div class="flex-between"><span class="text-muted">Estimated size</span><strong>${size} KB</strong></div>
+    </div>
+    <button class="btn btn-navy" onclick="downloadBackup()">⬇ Download Backup JSON</button>
+    <div class="text-xs text-muted mt12">Last backup: ${localStorage.getItem('ssc_last_backup')||'Never'}</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📤 Restore from Backup</span></div>
+    <div class="alert alert-warn mb16"><span>⚠️</span><span>Restoring will REPLACE all current data. Make sure to backup first!</span></div>
+    <div class="fg"><label>Select Backup File (.json)</label>
+      <input type="file" id="restore-file" accept=".json" style="padding:4px">
+    </div>
+    <button class="btn btn-red mt12" onclick="restoreBackup()">📤 Restore from File</button>
+  </div>
+</div>
+
+<div class="card mt16">
+  <div class="card-title"><span>🗑 Danger Zone</span></div>
+  <div class="alert alert-danger mb16"><span>🚨</span><span>These actions are irreversible. Backup first!</span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px">
+    <button class="btn btn-red" onclick="dangerClear('questions')">🗑 Clear Question Bank</button>
+    <button class="btn btn-red" onclick="dangerClear('papers')">🗑 Clear Paper Archive</button>
+    <button class="btn btn-red" onclick="dangerClear('timetable')">🗑 Clear Timetable</button>
+    <button class="btn btn-red" onclick="dangerClear('all')">⚠️ Clear Everything</button>
+  </div>
+</div>`;
+}
+
+function downloadBackup() {
+  const data = {
+    version:'1.0', created:new Date().toISOString(), school:STATE.school, year:STATE.year,
+    questions:STATE.questions, papers:STATE.papers, timetable:STATE.timetable, settings:STATE.settings
+  };
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`ssc_exam_backup_${STATE.school.replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  const dt = new Date().toLocaleString('en-IN');
+  localStorage.setItem('ssc_last_backup',dt);
+  toast('Backup downloaded','success');
+  addAudit('backup_download','Downloaded full backup','info');
+}
+
+function restoreBackup() {
+  const file = document.getElementById('restore-file').files[0];
+  if(!file) { toast('Select a backup file first','error'); return; }
+  if(!confirm('This will replace ALL current data. Continue?')) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try {
+      const data = JSON.parse(e.target.result);
+      if(!data.version||!data.questions) throw new Error('Invalid backup file format');
+      STATE.questions=data.questions||[]; STATE.papers=data.papers||[];
+      STATE.timetable=data.timetable||[]; STATE.settings={...STATE.settings,...(data.settings||{})};
+      if(data.school) STATE.school=data.school;
+      if(data.year) STATE.year=data.year;
+      persist(); updateBadges(); renderBackup();
+      toast(`Restored! ${STATE.questions.length}Q, ${STATE.papers.length} papers`,'success');
+      addAudit('backup_restore',`Restored backup from ${file.name}`,'warn');
+    } catch(err) { toast('Invalid backup file: '+err.message,'error'); }
+  };
+  reader.readAsText(file);
+}
+
+function dangerClear(what) {
+  const labels={questions:'Question Bank',papers:'Paper Archive',timetable:'Timetable',all:'Everything'};
+  confirmDelete(`PERMANENTLY delete ${labels[what]}? This cannot be undone.`,()=>{
+    if(what==='questions'||what==='all') STATE.questions=[];
+    if(what==='papers'||what==='all') STATE.papers=[];
+    if(what==='timetable'||what==='all') STATE.timetable=[];
+    if(what==='all') STATE.auditLog=[];
+    persist(); updateBadges(); renderBackup();
+    toast(`${labels[what]} cleared`,'warn');
+    addAudit('danger_clear',`Cleared: ${labels[what]}`,'danger');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════
+function escHtml(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click',e=>{ if(e.target===o) o.classList.add('hidden'); });
+});
+
+// Enter key on login
+document.getElementById('login-pass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+// Initialize app — Firebase handles auth state & data loading
+load(); // Load localStorage cache immediately
+updateBadges();
+initFirebase(); // Start Firebase — onAuthStateChanged handles login state
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  FEATURE: MCQ OPTIONS SHOW/HIDE ON TYPE CHANGE  ████████
+// ═══════════════════════════════════════════════════════════════
+document.getElementById('qm-type').addEventListener('change', function() {
+  const showOpts = ['MCQ','MATCH'].includes(this.value);
+  const wrap = document.getElementById('qm-options-wrap');
+  if(wrap) {
+    wrap.style.display = showOpts ? '' : 'none';
+    const lbl = wrap.querySelector('label');
+    if(lbl) lbl.textContent = this.value==='MATCH'
+      ? 'Match Columns (Column A numbered, Column B lettered — one pair per line: 1. Item A | a. Item B)'
+      : 'MCQ Options (one per line: A) ... B) ... C) ... D) ...)';
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  FEATURE: MULTI-SET GENERATION (A, B, C, D)  ████████
+// ═══════════════════════════════════════════════════════════════
+async function generateMultiSets() {
+  const gs = STATE.genState;
+  if(!gs.std||!gs.sub) { toast('Please select Standard and Subject first','error'); return; }
+  const numSets = gs.sets||1;
+  if(numSets===1) { doGenerate(false); return; }
+  const setLabels = ['A','B','C','D'];
+  toast(`Generating ${numSets} sets. Please wait...`,'');
+
+  nav('papers');
+  document.getElementById('content').innerHTML = `
+    <div class="card">
+      <div class="loading">
+        <div class="spinner"></div>
+        <div class="loading-msg" id="gen-msg">Generating Set A of ${numSets}...</div>
+        <div class="text-muted text-sm mt12">Generating ${numSets} different sets. This may take a minute.</div>
+        <div style="margin-top:16px;display:flex;gap:8px" id="set-progress">
+          ${setLabels.slice(0,numSets).map(l=>`<span class="badge badge-gray" id="set-badge-${l}">Set ${l}</span>`).join('')}
+        </div>
+      </div>
+    </div>`;
+
+  const originalSeed = gs.seed;
+  const generatedIds = [];
+
+  for(let i=0; i<numSets; i++) {
+    gs.seed = originalSeed + i * 17;
+    const label = setLabels[i];
+    const el = document.getElementById('gen-msg');
+    if(el) el.textContent = `✨ Generating Set ${label} (${i+1} of ${numSets})...`;
+    const badge = document.getElementById('set-badge-'+label);
+    if(badge) { badge.className='badge badge-amber'; badge.textContent=`Set ${label} ⏳`; }
+
+    const chap = gs.chapter&&gs.chapter!=='all' ? gs.chapter : 'Full Syllabus (All Chapters)';
+    const totalM = gs.sections.reduce((s,x)=>s+x.m,0);
+    const totalQ = gs.sections.reduce((s,x)=>s+x.cnt,0);
+    const secDesc = gs.sections.map((s,si)=>`  ${s.n}\n    Types: ${s.t}\n    ${s.cnt} questions × ${s.pq} mark${s.pq>1?'s':''} each = ${s.m} marks [${s.obj?'OBJECTIVE':'SUBJECTIVE'}]`).join('\n');
+
+    const prompt = `You are a senior Maharashtra SSC Board examination paper setter. Create COMPLETE question paper SET ${label}.
+
+⚠️ SET ${label} — SEED ${gs.seed}: This is SET ${label}. Generate COMPLETELY DIFFERENT questions from other sets. All question content, MCQ options, examples must be different.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━
+PAPER SPECIFICATIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━
+School: ${STATE.school} | Year: ${STATE.year}
+Standard: ${gs.std} | Subject: ${gs.sub} | Medium: ${gs.medium}
+Chapter: ${chap} | Exam: ${gs.examName} — SET ${label}
+Total Marks: ${totalM} | Duration: ${gs.duration}
+Date: ${gs.date||'___________'} | Language: ${gs.lang}
+Difficulty: ${gs.diff}
+${gs.instructions?'Instructions: '+gs.instructions:''}
+
+MANDATORY SECTIONS:
+${secDesc}
+Total: ${totalQ} questions, ${totalM} marks
+
+RULES:
+1. Header box with school, SET ${label} clearly marked, all details
+2. Name/Roll No fields
+3. General Instructions (5 rules)
+4. Objective section: MCQ (4 options A B C D), Fill blanks (______), True/False, Match columns
+5. Each question numbered, marks in [xM]
+6. Long answers include OR option
+7. All questions from: ${chap}
+8. End: ∴∴∴ END OF SET ${label} ∴∴∴
+   Paper Code: SSC-${gs.std}-SET${label}-${gs.seed}-${Date.now().toString().slice(-4)}
+
+Then: ═══ TEACHER COPY – ANSWER KEY SET ${label} ═══
+Complete answers for all questions.
+
+Generate complete SET ${label} now:`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST', headers:{'Content-Type':'application/json','x-api-key':getApiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:5000,messages:[{role:'user',content:prompt}]})
+      });
+      const data = await res.json();
+      if(data.error) throw new Error(data.error.message);
+      const text = (data.content||[]).map(b=>b.text||'').join('');
+      const sepIdx = text.indexOf("TEACHER COPY");
+      const paperText = sepIdx>-1 ? text.substring(0,sepIdx).trim() : text;
+      const answerText = sepIdx>-1 ? text.substring(sepIdx).trim() : '';
+
+      const paper = {
+        id: (Date.now()+i).toString(),
+        std:gs.std, sub:gs.sub, chapter:chap,
+        examName:`${gs.examName} — Set ${label}`,
+        marks:totalM, diff:gs.diff, seed:gs.seed, sets:numSets,
+        lang:gs.lang, medium:gs.medium, duration:gs.duration,
+        date:gs.date, school:STATE.school, year:STATE.year,
+        sections:JSON.parse(JSON.stringify(gs.sections)),
+        createdAt:new Date().toISOString(), dateLabel:new Date().toLocaleDateString('en-IN'),
+        content:paperText, answer:answerText,
+        blueprint:generateBlueprint({...gs, examName:`${gs.examName} – Set ${label}`}, totalM, totalQ),
+        locked:false, lockUntil:null, printCount:0, exportCount:0,
+        watermark:STATE.settings.watermarkEnabled?STATE.settings.watermarkText:'',
+        paperCode:`SSC-${gs.std}-SET${label}-${gs.seed}-${Date.now().toString().slice(-4)}`,
+        setLabel: label
+      };
+      STATE.papers.unshift(paper);
+      generatedIds.push(paper.id);
+      if(badge) { badge.className='badge badge-green'; badge.textContent=`Set ${label} ✅`; }
+      addAudit('paper_generate',`Generated Set ${label}: ${gs.examName} ${gs.sub} Std${gs.std}`,'info');
+    } catch(e) {
+      if(badge) { badge.className='badge badge-red'; badge.textContent=`Set ${label} ❌`; }
+      toast(`Error generating Set ${label}: `+e.message,'error');
+    }
+    // Small delay between sets
+    if(i < numSets-1) await new Promise(r=>setTimeout(r,1000));
+  }
+
+  gs.seed = originalSeed;
+  if(STATE.papers.length>100) STATE.papers.splice(100);
+  persist(); updateBadges();
+  toast(`${generatedIds.length} of ${numSets} sets generated!`, generatedIds.length===numSets?'success':'warn');
+  renderPapers();
+}
+
+// Override Generate button to check sets
+const origGenBtn = document.querySelector ? null : null;
+// Patch nav() to update generate button for multi-sets
+const _origNav = window.nav;
+window.nav = function(view) {
+  _origNav(view);
+  if(view==='generator') {
+    const ta = document.getElementById('topbar-actions');
+    if(ta) ta.innerHTML = `
+      <button class="btn btn-amber" onclick="generateMultiSets()">✨ Generate All Sets</button>
+      <button class="btn btn-navy" onclick="doGenerate(false)">✨ Generate Single Set</button>`;
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  FEATURE: AI REWORD QUESTION  ████████
+// ═══════════════════════════════════════════════════════════════
+async function aiRewordQuestion(id) {
+  const q = STATE.questions.find(x=>x.id===id);
+  if(!q) return;
+  toast('AI rewording question...','');
+
+  try {
+    const prompt = `Reword this ${q.type} question for Standard ${q.std} ${q.sub} into 3 completely different versions. Keep the same concept but change wording, examples, and context. Return as JSON array with 3 items, each having: qtext, answer, options (if MCQ).
+
+Original question: ${q.qtext}
+Original answer: ${q.answer}
+Type: ${q.type}
+
+Return ONLY valid JSON, no preamble:`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST', headers:{'Content-Type':'application/json','x-api-key':getApiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const raw = (data.content||[]).map(b=>b.text||'').join('');
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const versions = JSON.parse(clean);
+
+    // Show results in a modal-like overlay
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px';
+    overlay.innerHTML = `
+      <div style="background:#fff;border-radius:16px;width:100%;max-width:700px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 40px rgba(0,0,0,.15)">
+        <div style="padding:16px 20px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center">
+          <h3 style="font-size:15px;font-weight:600">AI Reworded Versions — ${q.type} · Std ${q.std} · ${q.sub}</h3>
+          <button onclick="this.closest('div[style*=fixed]').remove()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#6b7280">✕</button>
+        </div>
+        <div style="overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px">
+          ${versions.map((v,i)=>`
+            <div style="border:1px solid #e5e7eb;border-radius:8px;padding:14px">
+              <div style="font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Version ${i+1}</div>
+              <div style="font-size:13px;line-height:1.6;margin-bottom:8px">${escHtml(v.qtext||'')}</div>
+              ${v.options?`<div style="font-size:12px;color:#4b5563;white-space:pre-line;margin-bottom:6px">${escHtml(v.options)}</div>`:''}
+              <div style="font-size:12px;background:#f0fdf4;border-radius:4px;padding:6px 8px;color:#15803d">✅ ${escHtml(v.answer||'')}</div>
+              <button onclick="useRewordedVersion(this,'${id}',${i})" data-v='${JSON.stringify(v).replace(/'/g,"&apos;")}' style="margin-top:8px;padding:5px 12px;background:#0f2540;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer">Use This Version</button>
+            </div>`).join('')}
+        </div>
+        <div style="padding:14px 20px;border-top:1px solid #e5e7eb;text-align:right">
+          <button onclick="this.closest('div[style*=fixed]').remove()" style="padding:7px 14px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:pointer;font-size:13px">Close</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    addAudit('ai_reword',`AI reworded question Std${q.std} ${q.sub}`,'info');
+  } catch(e) { toast('AI reword failed: '+e.message,'error'); }
+}
+
+window.useRewordedVersion = function(btn, origId, vIdx) {
+  const v = JSON.parse(btn.getAttribute('data-v').replace(/&apos;/g,"'"));
+  const q = STATE.questions.find(x=>x.id===origId);
+  if(!q) return;
+  // Add as new question (copy of original with new text)
+  const newQ = {...q, id:Date.now().toString(), qtext:v.qtext||q.qtext, answer:v.answer||q.answer, options:v.options||q.options, addedOn:new Date().toLocaleDateString('en-IN')};
+  STATE.questions.push(newQ);
+  persist(); updateBadges();
+  btn.closest('div[style*=fixed]').remove();
+  toast('New version added to question bank','success');
+  if(STATE.currentView==='qbank') renderQBank();
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  FEATURE: BULK IMPORT QUESTIONS  ████████
+// ═══════════════════════════════════════════════════════════════
+function openBulkImport() {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px';
+  overlay.innerHTML = `
+    <div style="background:#fff;border-radius:16px;width:100%;max-width:680px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 40px rgba(0,0,0,.15)">
+      <div style="padding:16px 20px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center">
+        <h3 style="font-size:15px;font-weight:600">📥 Bulk Import Questions</h3>
+        <button onclick="this.closest('div[style*=fixed]').remove()" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
+      </div>
+      <div style="overflow-y:auto;padding:20px">
+        <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 14px;font-size:12px;color:#92400e;margin-bottom:14px">
+          ℹ️ Paste questions in this format (one per block, separated by blank line):<br><br>
+          <code style="display:block;margin-top:6px;font-size:11px;background:#fff;padding:8px;border-radius:4px;white-space:pre">STD:9 | SUB:Science and Technology | CH:Laws of Motion | TYPE:MCQ | MARKS:1 | DIFF:medium
+Q: A body at rest remains at rest due to which property?
+A) Velocity  B) Inertia  C) Acceleration  D) Momentum
+ANS: B) Inertia — Newton's first law of motion
+
+STD:9 | SUB:Science and Technology | CH:Laws of Motion | TYPE:SHORT2 | MARKS:2 | DIFF:easy
+Q: Define Newton's First Law of Motion.
+ANS: A body continues in its state of rest or uniform motion unless acted upon by an external force.</code>
+        </div>
+        <div style="margin-bottom:10px">
+          <label style="font-size:12px;font-weight:500;color:#4b5563;display:block;margin-bottom:4px">Paste Questions Here</label>
+          <textarea id="bulk-text" rows="14" style="width:100%;padding:10px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px;font-family:monospace;resize:vertical" placeholder="Paste questions in the format shown above..."></textarea>
+        </div>
+        <div style="font-size:12px;color:#6b7280">AI will also auto-parse and import. Just paste questions in any reasonable format.</div>
+      </div>
+      <div style="padding:14px 20px;border-top:1px solid #e5e7eb;display:flex;justify-content:flex-end;gap:10px">
+        <button onclick="this.closest('div[style*=fixed]').remove()" style="padding:7px 14px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:pointer;font-size:13px">Cancel</button>
+        <button onclick="processBulkImport(this)" style="padding:7px 16px;background:#0f2540;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500">📥 Import Questions</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+async function processBulkImport(btn) {
+  const text = document.getElementById('bulk-text').value.trim();
+  if(!text) { toast('Paste some questions first','error'); return; }
+  btn.textContent='⏳ Processing...'; btn.disabled=true;
+
+  try {
+    const prompt = `Parse these questions and return a JSON array. Each object must have: std (string), sub (string), chapter (string), topic (string), type (one of: MCQ/FIB/TF/MATCH/ONE/SHORT2/SHORT3/SHORT4/LONG/NUM/GRAM/LETTER/MAP/DIAGRAM/CASE), marks (number), diff (easy/medium/hard), qtext (string), options (string, for MCQ/MATCH only), answer (string), scheme (string).
+    
+Infer missing fields from context. Return ONLY valid JSON array, no markdown.
+
+Questions to parse:
+${text.substring(0,3000)}`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST', headers:{'Content-Type':'application/json','x-api-key':getApiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:3000,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const raw = (data.content||[]).map(b=>b.text||'').join('');
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+
+    let added=0;
+    parsed.forEach(q=>{
+      if(!q.qtext||!q.answer) return;
+      STATE.questions.push({
+        id:Date.now().toString()+Math.random(),
+        std:String(q.std||''), sub:q.sub||'', chapter:q.chapter||'General',
+        topic:q.topic||'', type:q.type||'SHORT2', marks:parseInt(q.marks)||2,
+        diff:q.diff||'medium', medium:'English', boardYear:'',
+        qtext:q.qtext, options:q.options||'', answer:q.answer,
+        scheme:q.scheme||'', timeReq:2, tags:'', repeated:false, important:false,
+        addedOn:new Date().toLocaleDateString('en-IN')
+      });
+      added++;
+    });
+    persist(); updateBadges();
+    btn.closest('div[style*=fixed]').remove();
+    toast(`${added} questions imported successfully!`,'success');
+    addAudit('bulk_import',`Bulk imported ${added} questions`,'info');
+    if(STATE.currentView==='qbank') renderQBank();
+  } catch(e) {
+    btn.textContent='📥 Import Questions'; btn.disabled=false;
+    toast('Parse error: '+e.message+' — Try fixing the format','error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  FEATURE: Q BANK — CHAPTER STATS & DIFFICULTY CHART  ████████
+// ═══════════════════════════════════════════════════════════════
+function renderQBankStats() {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px';
+  const byChap={}, byDiff={easy:0,medium:0,hard:0}, byType={}, byStd={};
+  STATE.questions.forEach(q=>{
+    byChap[q.chapter]=(byChap[q.chapter]||0)+1;
+    byDiff[q.diff]=(byDiff[q.diff]||0)+1;
+    byType[q.type]=(byType[q.type]||0)+1;
+    byStd[q.std]=(byStd[q.std]||0)+1;
+  });
+  const topChaps=Object.entries(byChap).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const total=STATE.questions.length||1;
+  const typeLabels={'MCQ':'MCQ','FIB':'Fill Blanks','TF':'True/False','MATCH':'Match','ONE':'One Word','SHORT2':'Short 2M','SHORT3':'Short 3M','SHORT4':'Short 4M','LONG':'Long','NUM':'Numerical','GRAM':'Grammar','LETTER':'Letter/Essay','MAP':'Map Work','DIAGRAM':'Diagram','CASE':'Case Study'};
+
+  overlay.innerHTML = `
+    <div style="background:#fff;border-radius:16px;width:100%;max-width:800px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 40px rgba(0,0,0,.15)">
+      <div style="padding:16px 20px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center">
+        <h3 style="font-size:15px;font-weight:600">📊 Question Bank Statistics</h3>
+        <button onclick="this.closest('div[style*=fixed]').remove()" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
+      </div>
+      <div style="overflow-y:auto;padding:20px">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px">
+          ${[['Easy',byDiff.easy,'#15803d'],['Medium',byDiff.medium,'#d97706'],['Hard',byDiff.hard,'#dc2626']].map(([l,n,col])=>`
+            <div style="border-radius:8px;padding:12px;text-align:center;border:1px solid #e5e7eb">
+              <div style="font-size:24px;font-weight:700;color:${col}">${n}</div>
+              <div style="font-size:11px;color:#6b7280">${l} (${Math.round(n/total*100)}%)</div>
+            </div>`).join('')}
+        </div>
+        <div style="margin-bottom:20px">
+          <div style="font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">By Question Type</div>
+          ${Object.entries(byType).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <div style="width:110px;font-size:12px;color:#4b5563">${typeLabels[t]||t}</div>
+              <div style="flex:1;height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden"><div style="height:100%;background:#2563eb;border-radius:3px;width:${Math.round(n/total*100)}%"></div></div>
+              <div style="width:28px;font-size:12px;font-weight:600;text-align:right">${n}</div>
+            </div>`).join('')}
+        </div>
+        <div style="margin-bottom:20px">
+          <div style="font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Top Chapters</div>
+          ${topChaps.map(([ch,n])=>`
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <div style="flex:1;font-size:12px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ch}</div>
+              <div style="height:6px;width:${Math.round(n/topChaps[0][1]*80)+20}px;background:#2563eb;border-radius:3px;flex-shrink:0"></div>
+              <div style="width:24px;font-size:12px;font-weight:600;text-align:right;flex-shrink:0">${n}</div>
+            </div>`).join('')}
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">By Standard</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            ${Object.entries(byStd).sort((a,b)=>parseInt(a[0])-parseInt(b[0])).map(([std,n])=>`
+              <div style="background:#eff6ff;border-radius:6px;padding:8px 12px;text-align:center">
+                <div style="font-size:18px;font-weight:700;color:#1d4ed8">${n}</div>
+                <div style="font-size:10px;color:#6b7280">Std ${std}</div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  FEATURE: USE QUESTIONS FROM BANK IN GENERATOR  ████████
+// ═══════════════════════════════════════════════════════════════
+function openUseFromBank() {
+  const gs = STATE.genState;
+  if(!gs.std||!gs.sub) { toast('Set Standard and Subject in generator first','error'); return; }
+  const bankQs = STATE.questions.filter(q=>
+    q.std===gs.std && q.sub===gs.sub && (gs.chapter==='all'||q.chapter===gs.chapter)
+  );
+  if(bankQs.length===0) { toast('No questions in bank for '+gs.sub+' Std '+gs.std,'warn'); return; }
+
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px';
+  const typeLabels={'MCQ':'MCQ','FIB':'Fill Blanks','TF':'True/False','MATCH':'Match','ONE':'One Word','SHORT2':'Short 2M','SHORT3':'Short 3M','SHORT4':'Short 4M','LONG':'Long','NUM':'Numerical','GRAM':'Grammar','LETTER':'Letter/Essay','MAP':'Map','DIAGRAM':'Diagram','CASE':'Case'};
+  window._selectedBankQs = new Set();
+
+  overlay.innerHTML = `
+    <div style="background:#fff;border-radius:16px;width:100%;max-width:900px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 40px rgba(0,0,0,.15)">
+      <div style="padding:16px 20px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h3 style="font-size:15px;font-weight:600">📚 Select Questions from Bank</h3>
+          <div style="font-size:12px;color:#6b7280;margin-top:2px">${bankQs.length} questions available for ${gs.sub} Std ${gs.std}${gs.chapter!=='all'?' – '+gs.chapter:''}</div>
+        </div>
+        <button onclick="this.closest('div[style*=fixed]').remove()" style="background:none;border:none;font-size:20px;cursor:pointer">✕</button>
+      </div>
+      <div style="overflow-y:auto;padding:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <span id="sel-count" style="font-size:13px;color:#6b7280">0 selected</span>
+          <button onclick="selectAllBankQ()" style="padding:5px 10px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:pointer;font-size:12px">Select All</button>
+        </div>
+        ${bankQs.map(q=>`
+          <div style="border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:8px;cursor:pointer;transition:all .15s" id="bq-${q.id}" onclick="toggleBankQ('${q.id}',this)">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+              <div style="display:flex;gap:4px;flex-wrap:wrap">
+                <span style="background:#e0e7ff;color:#3730a3;font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px">${typeLabels[q.type]||q.type}</span>
+                <span style="background:#f0fdf4;color:#15803d;font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px">${q.marks}M</span>
+                <span style="background:#f3f4f6;color:#4b5563;font-size:10px;padding:1px 6px;border-radius:10px">${q.diff}</span>
+                ${q.chapter?`<span style="background:#f3f4f6;color:#6b7280;font-size:10px;padding:1px 6px;border-radius:10px">${q.chapter}</span>`:''}
+                ${q.repeated?'<span style="background:#fff7ed;color:#c2410c;font-size:10px;padding:1px 6px;border-radius:10px">Board</span>':''}
+              </div>
+              <input type="checkbox" class="bq-cb" data-id="${q.id}" style="width:16px;height:16px;accent-color:#0f2540;cursor:pointer" onclick="event.stopPropagation();toggleBankQ('${q.id}',document.getElementById('bq-${q.id}'))">
+            </div>
+            <div style="font-size:13px;line-height:1.5;color:#374151">${escHtml(q.qtext).substring(0,150)}${q.qtext.length>150?'...':''}</div>
+          </div>`).join('')}
+      </div>
+      <div style="padding:14px 20px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center">
+        <span id="sel-count2" style="font-size:13px;color:#6b7280">0 questions selected</span>
+        <div style="display:flex;gap:10px">
+          <button onclick="this.closest('div[style*=fixed]').remove()" style="padding:7px 14px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:pointer;font-size:13px">Cancel</button>
+          <button onclick="generateFromBank(this)" style="padding:7px 16px;background:#0f2540;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500">✨ Generate Paper Using Selected</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+window.toggleBankQ = function(id, el) {
+  if(!window._selectedBankQs) window._selectedBankQs = new Set();
+  const cb = el.querySelector('.bq-cb');
+  if(window._selectedBankQs.has(id)) {
+    window._selectedBankQs.delete(id);
+    el.style.borderColor='#e5e7eb'; el.style.background='#fff';
+    if(cb) cb.checked=false;
+  } else {
+    window._selectedBankQs.add(id);
+    el.style.borderColor='#2563eb'; el.style.background='#eff6ff';
+    if(cb) cb.checked=true;
+  }
+  const n = window._selectedBankQs.size;
+  ['sel-count','sel-count2'].forEach(id2=>{const el2=document.getElementById(id2);if(el2)el2.textContent=n+' question'+(n!==1?'s':'')+' selected';});
+};
+
+window.selectAllBankQ = function() {
+  document.querySelectorAll('.bq-cb').forEach(cb=>{
+    window.toggleBankQ(cb.dataset.id, document.getElementById('bq-'+cb.dataset.id));
+  });
+};
+
+window.generateFromBank = async function(btn) {
+  if(!window._selectedBankQs||window._selectedBankQs.size===0) { toast('Select at least one question','error'); return; }
+  const selectedQs = STATE.questions.filter(q=>window._selectedBankQs.has(q.id));
+  btn.closest('div[style*=fixed]').remove();
+
+  const gs = STATE.genState;
+  nav('papers');
+  document.getElementById('content').innerHTML = `<div class="card"><div class="loading"><div class="spinner"></div><div class="loading-msg">Building paper from ${selectedQs.length} selected questions...</div></div></div>`;
+
+  const qList = selectedQs.map((q,i)=>`Q${i+1}. [${q.type}][${q.marks}M][${q.diff}] ${q.qtext}${q.options?'\n'+q.options:''}`).join('\n\n');
+  const ansList = selectedQs.map((q,i)=>`Q${i+1}: ${q.answer}${q.scheme?'\nScheme: '+q.scheme:''}`).join('\n\n');
+  const totalM = selectedQs.reduce((s,q)=>s+q.marks,0);
+
+  const prompt = `You are an experienced Maharashtra SSC Board examination paper setter. 
+Arrange these ${selectedQs.length} questions into a proper STANDARD FORMAT question paper.
+
+PAPER DETAILS:
+School: ${STATE.school} | Year: ${STATE.year}
+Standard: ${gs.std} | Subject: ${gs.sub} | Exam: ${gs.examName}
+Total Marks: ${totalM} | Duration: ${gs.duration}
+Date: ${gs.date||'___________'}
+
+QUESTIONS TO ARRANGE (use these EXACT questions, do not modify them):
+${qList}
+
+INSTRUCTIONS:
+1. Create proper header box with all school/exam details
+2. Add student Name/Roll No fields
+3. Add General Instructions (5 rules)  
+4. Group questions into sections by type: SECTION A (objective), SECTION B (short), SECTION C (long)
+5. Show marks in [xM] for each question
+6. Add proper section headings with total marks
+7. End with: ∴∴∴ END OF QUESTION PAPER ∴∴∴
+8. Then: ═══ TEACHER COPY – ANSWER KEY ═══
+${ansList}
+
+Format as a complete printable paper:`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST', headers:{'Content-Type':'application/json','x-api-key':getApiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:4000,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const text = (data.content||[]).map(b=>b.text||'').join('');
+    const sepIdx = text.indexOf("TEACHER COPY");
+    const paperText = sepIdx>-1 ? text.substring(0,sepIdx).trim() : text;
+    const answerText = sepIdx>-1 ? text.substring(sepIdx).trim() : ansList;
+
+    const paper = {
+      id:Date.now().toString(), std:gs.std, sub:gs.sub,
+      chapter:gs.chapter==='all'?'Multiple Chapters':gs.chapter,
+      examName:gs.examName+' (From Bank)',
+      marks:totalM, diff:'mixed', seed:0, sets:1,
+      lang:gs.lang, medium:gs.medium, duration:gs.duration,
+      date:gs.date, school:STATE.school, year:STATE.year,
+      sections:[], createdAt:new Date().toISOString(),
+      dateLabel:new Date().toLocaleDateString('en-IN'),
+      content:paperText, answer:answerText,
+      blueprint:`Paper built from ${selectedQs.length} questions from Question Bank\nTotal: ${totalM} marks`,
+      locked:false, lockUntil:null, printCount:0,
+      watermark:STATE.settings.watermarkEnabled?STATE.settings.watermarkText:'',
+      paperCode:`SSC-${gs.std}-BANK-${Date.now().toString().slice(-6)}`,
+      fromBank:true, bankQCount:selectedQs.length
+    };
+    STATE.papers.unshift(paper);
+    persist(); updateBadges();
+    toast('Paper generated from question bank!','success');
+    addAudit('paper_from_bank',`Generated paper from ${selectedQs.length} bank questions`,'info');
+    viewPaper(paper.id);
+  } catch(e) { toast('Error: '+e.message,'error'); renderPapers(); }
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  PATCH: ADD BUTTONS TO EXISTING VIEWS  ████████
+// ═══════════════════════════════════════════════════════════════
+// Patch renderQBank to add Stats and Bulk Import buttons
+const _origRenderQBank = window.renderQBank;
+window.renderQBank = function() {
+  _origRenderQBank();
+  const ta = document.getElementById('topbar-actions');
+  if(ta) ta.innerHTML = `
+    <button class="btn" onclick="renderQBankStats()">📊 Stats</button>
+    <button class="btn" onclick="openBulkImport()">📥 Bulk Import</button>
+    <button class="btn btn-navy" onclick="openAddQuestion()">➕ Add Question</button>`;
+};
+
+// Patch renderGenerator to add "Use from Bank" button
+const _origRenderGenerator = window.renderGenerator;
+window.renderGenerator = function() {
+  _origRenderGenerator();
+  const ta = document.getElementById('topbar-actions');
+  if(ta) ta.innerHTML = `
+    <button class="btn" onclick="openUseFromBank()">📚 Use from Bank</button>
+    <button class="btn btn-amber" onclick="generateMultiSets()">✨ Generate All Sets</button>
+    <button class="btn btn-navy" onclick="doGenerate(false)">✨ Generate Single Set</button>`;
+  // Also add reword button to q-cards when viewing bank
+};
+
+// Add AI reword button inside each Q-card in Q bank
+const _origRenderQBankOrig = window.renderQBank;
+window.renderQBank = function() {
+  _origRenderQBankOrig();
+  // Already patched above
+};
+
+// Patch Q card to include reword button — override renderQBank fully
+const __qbRender = window.renderQBank;
+window.renderQBank = function() {
+  const ta = document.getElementById('topbar-actions');
+  if(ta) ta.innerHTML = `
+    <button class="btn" onclick="renderQBankStats()">📊 Stats</button>
+    <button class="btn" onclick="openBulkImport()">📥 Bulk Import</button>
+    <button class="btn btn-navy" onclick="openAddQuestion()">➕ Add Question</button>`;
+
+  const c = document.getElementById('content');
+  const fStd = window._qf_std||'';
+  const fSub = window._qf_sub||'';
+  const fType = window._qf_type||'';
+  const fDiff = window._qf_diff||'';
+  const fSearch = window._qf_search||'';
+  const fImportant = window._qf_imp||false;
+
+  let filtered = STATE.questions.filter(q=>{
+    if(fStd && q.std!==fStd) return false;
+    if(fSub && q.sub!==fSub) return false;
+    if(fType && q.type!==fType) return false;
+    if(fDiff && q.diff!==fDiff) return false;
+    if(fImportant && !q.important) return false;
+    if(fSearch && !q.qtext.toLowerCase().includes(fSearch.toLowerCase()) && !(q.topic||'').toLowerCase().includes(fSearch.toLowerCase())) return false;
+    return true;
+  });
+
+  const typeLabels={'MCQ':'MCQ','FIB':'Fill Blanks','TF':'True/False','MATCH':'Match Cols','ONE':'One Word','SHORT2':'Short 2M','SHORT3':'Short 3M','SHORT4':'Short 4M','LONG':'Long Answer','NUM':'Numerical','GRAM':'Grammar','LETTER':'Letter/Essay','MAP':'Map Work','DIAGRAM':'Diagram','CASE':'Case Study'};
+  const subOptions = fStd && SYLLABUS[fStd] ? Object.keys(SYLLABUS[fStd]) : [];
+
+  c.innerHTML = `
+<div class="card mb16">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+    <input type="text" placeholder="🔍 Search questions..." value="${fSearch}" oninput="window._qf_search=this.value;renderQBank()" style="flex:1;min-width:160px;padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+    <select onchange="window._qf_std=this.value;window._qf_sub='';renderQBank()" style="padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+      <option value="">All Standards</option>
+      ${['1','2','3','4','5','6','7','8','9','10'].map(s=>`<option value="${s}" ${fStd===s?'selected':''}>${s==='10'?'Std 10':'Std '+s}</option>`).join('')}
+    </select>
+    <select onchange="window._qf_sub=this.value;renderQBank()" style="padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+      <option value="">All Subjects</option>
+      ${subOptions.map(s=>`<option value="${s}" ${fSub===s?'selected':''}>${s}</option>`).join('')}
+    </select>
+    <select onchange="window._qf_type=this.value;renderQBank()" style="padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+      <option value="">All Types</option>
+      ${Object.entries(typeLabels).map(([v,l])=>`<option value="${v}" ${fType===v?'selected':''}>${l}</option>`).join('')}
+    </select>
+    <select onchange="window._qf_diff=this.value;renderQBank()" style="padding:7px 10px;border:1px solid var(--gray200);border-radius:var(--r);font-size:13px">
+      <option value="">All Difficulty</option>
+      <option value="easy" ${fDiff==='easy'?'selected':''}>Easy</option>
+      <option value="medium" ${fDiff==='medium'?'selected':''}>Medium</option>
+      <option value="hard" ${fDiff==='hard'?'selected':''}>Hard</option>
+    </select>
+    <label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;white-space:nowrap">
+      <input type="checkbox" ${fImportant?'checked':''} onchange="window._qf_imp=this.checked;renderQBank()"> ⭐ Important only
+    </label>
+    <span class="badge badge-blue">${filtered.length} / ${STATE.questions.length}</span>
+    ${STATE.questions.length>0?`<button class="btn btn-xs btn-red" onclick="clearAllConfirm()">🗑 Clear All</button>`:''}
+  </div>
+</div>
+${filtered.length===0?`
+<div class="card text-center" style="padding:60px 20px">
+  <div style="font-size:48px;margin-bottom:12px">🗄</div>
+  <div style="font-size:16px;font-weight:600;color:var(--gray600);margin-bottom:8px">${STATE.questions.length===0?'Question Bank is Empty':'No Questions Match'}</div>
+  <div class="text-muted mb16">${STATE.questions.length===0?'Start building your question bank.':'Try changing the filters.'}</div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+    <button class="btn btn-navy" onclick="openAddQuestion()">➕ Add Question</button>
+    <button class="btn" onclick="openBulkImport()">📥 Bulk Import</button>
+  </div>
+</div>`:
+filtered.map(q=>`
+<div class="q-card" onclick="editQuestion('${q.id}')">
+  <div class="flex-between mb12">
+    <div class="flex gap6 flex-wrap">
+      <span class="badge badge-navy">Std ${q.std}</span>
+      <span class="badge badge-blue">${q.sub}</span>
+      <span class="badge badge-gray">${q.chapter}</span>
+      ${q.topic?`<span class="badge badge-gray">📌 ${q.topic}</span>`:''}
+    </div>
+    <div class="flex gap6">
+      <span class="badge ${q.diff==='easy'?'badge-green':q.diff==='hard'?'badge-red':'badge-amber'}">${q.diff}</span>
+      <span class="badge badge-purple">${typeLabels[q.type]||q.type}</span>
+      <span class="badge badge-navy">${q.marks}M</span>
+      ${q.repeated?'<span class="badge badge-orange">🔄 Board</span>':''}
+      ${q.important?'<span class="badge badge-red">⭐ Imp</span>':''}
+    </div>
+  </div>
+  <div class="q-text">${escHtml(q.qtext).substring(0,220)}${q.qtext.length>220?'...':''}</div>
+  ${q.answer?`<div style="font-size:11px;color:#15803d;margin-top:6px;background:#f0fdf4;padding:4px 8px;border-radius:4px">✅ ${escHtml(q.answer).substring(0,100)}${q.answer.length>100?'...':''}</div>`:''}
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+    <div class="text-xs text-muted">📅 ${q.addedOn||'—'} · ⏱ ${q.timeReq||2} min${q.boardYear?' · 📋 '+q.boardYear:''}</div>
+    <div style="display:flex;gap:4px">
+      <button class="btn btn-xs" onclick="event.stopPropagation();aiRewordQuestion('${q.id}')" title="AI Reword">🤖 Reword</button>
+      <button class="btn btn-xs btn-red" onclick="event.stopPropagation();deleteQuestion('${q.id}')">🗑</button>
+    </div>
+  </div>
+</div>`).join('')}`;
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  FEATURE: DIFFICULTY ANALYSIS IN BLUEPRINT  ████████
+// ═══════════════════════════════════════════════════════════════
+const _origGenerateBlueprint = window.generateBlueprint;
+window.generateBlueprint = function(gs, totalM, totalQ) {
+  const base = _origGenerateBlueprint(gs, totalM, totalQ);
+  const bankQs = STATE.questions.filter(q=>q.std===gs.std&&q.sub===gs.sub);
+  const bankCount = bankQs.length;
+  const boardQs = bankQs.filter(q=>q.repeated).length;
+  const impQs = bankQs.filter(q=>q.important).length;
+
+  const addOn = bankCount>0 ? `\nQUESTION BANK INSIGHTS (${gs.sub} Std ${gs.std}):
+  Questions in bank       : ${bankCount}
+  Board exam questions    : ${boardQs}
+  Marked as important     : ${impQs}
+  
+DIFFICULTY TARGET DISTRIBUTION:
+  Easy questions  (~30%) : ${Math.round(totalQ*0.3)} questions
+  Medium questions (~50%): ${Math.round(totalQ*0.5)} questions
+  Hard questions  (~20%) : ${Math.round(totalQ*0.2)} questions` : '';
+
+  return base + addOn;
+};
+
+// ═══════════════════════════════════════════════════════════════
+// INITIAL RENDER — trigger nav to get all patches applied
+// ═══════════════════════════════════════════════════════════════
+setTimeout(()=>{
+  // Trigger initial render with correct patched functions
+  if(STATE.loggedIn) nav(STATE.currentView);
+}, 100);
+
+// ═══════════════════════════════════════════════════════════════
+// ████████  API KEY MANAGEMENT  ████████
+// ═══════════════════════════════════════════════════════════════
+function getApiKey() {
+  return localStorage.getItem('ssc_api_key') || '';
+}
+
+function saveApiKey() {
+  const key = document.getElementById('apikey-input').value.trim();
+  if(!key || !key.startsWith('sk-ant')) {
+    toast('Please enter a valid Anthropic API key (starts with sk-ant)', 'error');
+    return;
+  }
+  localStorage.setItem('ssc_api_key', key);
+  // Also save to Firestore so it works on all devices
+  if(STATE.db && STATE.fbUser) {
+    STATE.db.collection('users').doc(STATE.fbUser.uid).set(
+      { anthropicKey: key }, { merge: true }
+    ).then(()=>toast('API key saved to Firebase — works on all devices!','success'))
+     .catch(()=>toast('API key saved locally','success'));
+  } else {
+    toast('API key saved!', 'success');
+  }
+  closeModal('modal-apikey');
+  addAudit('api_key_set','Anthropic API key configured','info');
+  if(window._pendingAction) { window._pendingAction(); window._pendingAction=null; }
+}
+
+function checkApiKey(pendingAction) {
+  if(!getApiKey()) {
+    window._pendingAction = pendingAction;
+    document.getElementById('apikey-input').value = '';
+    openModal('modal-apikey');
+    return false;
+  }
+  return true;
+}
+
+function clearApiKey() {
+  if(!confirm('Remove saved API key?')) return;
+  localStorage.removeItem('ssc_api_key');
+  toast('API key removed', 'warn');
+  addAudit('api_key_clear', 'API key removed', 'warn');
+  if(STATE.currentView === 'setup') renderSetup();
+}
+
+// Firebase handles login — no patch needed here
+
+window.doGenerate = function(shuffle) {
+  if(!checkApiKey(() => _origDoGenerate(shuffle))) return;
+  _origDoGenerate(shuffle);
+};
+
+// Patch generateMultiSets to check API key first
+const _origGenMulti = window.generateMultiSets;
+window.generateMultiSets = function() {
+  if(!checkApiKey(() => _origGenMulti())) return;
+  _origGenMulti();
+};
+
+// Patch aiRewordQuestion to check API key
+const _origAiReword = window.aiRewordQuestion;
+window.aiRewordQuestion = function(id) {
+  if(!checkApiKey(() => _origAiReword(id))) return;
+  _origAiReword(id);
+};
+
+// Patch processBulkImport to check API key
+const _origBulkImport = window.processBulkImport;
+window.processBulkImport = function(btn) {
+  if(!checkApiKey(() => _origBulkImport(btn))) return;
+  _origBulkImport(btn);
+};
+
+// Patch generateFromBank to check API key
+const _origGenFromBank = window.generateFromBank;
+window.generateFromBank = function(btn) {
+  if(!checkApiKey(() => _origGenFromBank(btn))) return;
+  _origGenFromBank(btn);
+};
+
+// Add API key section to School Setup
+const _origRenderSetup = window.renderSetup;
+window.renderSetup = function() {
+  _origRenderSetup();
+  const c = document.getElementById('content');
+  const hasKey = !!getApiKey();
+  const keyCard = `
+<div class="card mt16">
+  <div class="card-title"><span>🔑 Anthropic API Key (for AI Generation)</span></div>
+  ${hasKey
+    ? `<div class="alert alert-success mb12"><span>✅</span><span>API key is configured. Paper generation is active.</span></div>
+       <div style="display:flex;gap:10px">
+         <button class="btn btn-navy" onclick="document.getElementById('apikey-input').value='';openModal('modal-apikey')">🔑 Update API Key</button>
+         <button class="btn btn-red" onclick="clearApiKey()">🗑 Remove API Key</button>
+       </div>`
+    : `<div class="alert alert-warn mb12"><span>⚠️</span><span>No API key set. You cannot generate papers until you add your Anthropic API key.</span></div>
+       <button class="btn btn-navy" onclick="document.getElementById('apikey-input').value='';openModal('modal-apikey')">🔑 Add API Key Now</button>`
+  }
+  <div style="margin-top:12px;font-size:12px;color:var(--gray500)">
+    Get your free API key at <strong>console.anthropic.com</strong> → API Keys section.
+    Each paper generation uses approximately $0.01–0.03 of API credits.
+  </div>
+</div>`;
+  c.innerHTML += keyCard;
+};
+
+// API key prompt is handled inside Firebase onAuthStateChanged above
+
+
+</script>
+<!-- API KEY SETUP MODAL -->
+<div class="modal-overlay hidden" id="modal-apikey">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <h2>🔑 Anthropic API Key Required</h2>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info mb16">
+        <span>ℹ️</span>
+        <span>This app uses Anthropic Claude AI to generate question papers. You need a free API key to use the AI features.</span>
+      </div>
+      <div class="alert alert-warn mb16">
+        <span>⚠️</span>
+        <span>Your API key is stored <strong>only on your device</strong> (browser localStorage). It is never sent anywhere except to Anthropic's servers to generate papers.</span>
+      </div>
+      <div class="fg">
+        <label>Anthropic API Key *</label>
+        <input type="password" id="apikey-input" placeholder="sk-ant-api03-..." style="font-family:monospace;font-size:13px">
+      </div>
+      <div style="background:var(--gray50);border-radius:var(--r);padding:12px;font-size:12px;color:var(--gray600);line-height:1.8">
+        <strong>How to get your API key:</strong><br>
+        1. Go to <strong>console.anthropic.com</strong><br>
+        2. Sign up / Log in (free account available)<br>
+        3. Click <strong>API Keys</strong> → Create Key<br>
+        4. Copy and paste the key here<br>
+        5. Key starts with <code style="background:#e5e7eb;padding:1px 4px;border-radius:3px">sk-ant-api03-</code>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-apikey')">Cancel</button>
+      <button class="btn btn-navy" onclick="saveApiKey()">💾 Save API Key & Continue</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
